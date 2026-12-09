@@ -884,23 +884,7 @@
             }
             displayArea.innerHTML = html;
         }
-
-        async function submitUptimeReset() {
-
-            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
-            const pass = document.getElementById('uptimePasswordInput').value;
-            if (pass === "12345678") {
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                    method: 'PUT',
-                    body: JSON.stringify({ reset_uptime: 1 })
-                });
-                alert("Uptime Reset Command Sent to Cloud!");
-                closeOverlays();
-            } else {
-                alert("Failed to reset uptime: Incorrect Password.");
-            }
-        }
-
+       
         async function checkPassword() {
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             const password = document.getElementById("passwordInput").value;
@@ -1053,24 +1037,24 @@
         function updateProtectionIndicator(ledId, itemId, isActive) { document.getElementById(ledId).className = `indicator ${isActive ? 'high' : 'low'}`; document.getElementById(itemId).classList.toggle('protection-active', isActive); }
         function checkProtectionAlerts(data) { const isProt = data.protectionMessage.includes('FAULT'); if (isProt && lastAlertState !== data.protectionMessage) { document.getElementById('alertMessage').textContent = data.protectionMessage; document.getElementById('fullPageAlert').style.display = 'flex'; } lastAlertState = isProt ? data.protectionMessage : null; }
         function toggleAutoRefresh() { const chk = document.getElementById('autoRefreshCheckbox'); if (chk.checked) { refreshIntervalId = setInterval(updateStatus, 2500); } else { clearInterval(refreshIntervalId); } localStorage.setItem('autoRefresh', chk.checked); }
-  
+      
         function setMode(mode) {
             if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ "set_mode": mode })
             }).then(() => {
-                // UI તરત અપડેટ કરવો
                 document.getElementById('autoBtn').style.backgroundColor = (mode === 1) ? 'var(--primary-blue)' : 'var(--dark-gray)';
                 document.getElementById('manualBtn').style.backgroundColor = (mode === 0) ? 'var(--primary-blue)' : 'var(--dark-gray)';
+                document.getElementById('mode').textContent = (mode === 1) ? 'Auto' : 'Manual';
             });
         }
 
         function controlRelay(state) {
             if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ "set_pump": state })
             }).then(() => {
@@ -1081,7 +1065,7 @@
         function setSensorType() { 
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ "toggle_sensor": 1 })
             });
@@ -1090,7 +1074,7 @@
         function setVCBypass() { 
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ "toggle_vcbypass": 1 })
             });
@@ -1099,17 +1083,33 @@
         function setAutoVC() { 
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ "toggle_autovc": 1 })
             });
+        }
+
+        async function submitUptimeReset() {
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            const pass = document.getElementById('uptimePasswordInput').value;
+            if (pass === "12345678") {
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ "reset_uptime": 1 })
+                });
+                alert("Uptime Reset Command Sent to Cloud!");
+                closeOverlays();
+            } else {
+                alert("Failed to reset uptime: Incorrect Password.");
+            }
         }
 
         function resetEnergyCost() { 
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             if(confirm("Are you sure?")) { 
                 fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                    method: 'PUT',
+                    method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ "reset_energy": 1 })
                 }).then(() => alert("Energy Reset Command Sent!")); 
@@ -1120,7 +1120,7 @@
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             if(confirm("Restart System?")) {
                 fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                    method: 'PUT',
+                    method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ "restart": 1 })
                 }).then(() => alert("Restart Command Sent!"));
@@ -1131,11 +1131,11 @@
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             if(confirm("Are you sure? This will CLEAR ALL WiFi & SETTINGS.")) {
                 fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                    method: 'PUT',
+                    method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ "prov_reset": 1 })
                 }).then(() => alert("QR Reset Command Sent!"));
-            }
+            } 
         }
 
         document.addEventListener('DOMContentLoaded', () => { 
@@ -1157,57 +1157,6 @@
             document.getElementById('autoRefreshCheckbox').checked = true;
         });  
         
-        function openWarranty() {
-            document.getElementById('warranty-overlay').style.display = 'flex';
-            document.getElementById('passwordInput').value = '';
-            document.getElementById('passwordCard').style.display = 'block';
-            document.getElementById('mainCard').style.display = 'none';
-        }
-
-        function closeOverlays() {
-            document.getElementById('warranty-overlay').style.display = 'none';
-            currentPassword = null;
-        }
-
-        function showMainCard(data) {
-            document.getElementById('mainCard').style.display = 'block';
-            document.getElementById('toggleBtn').textContent = data.hidden ? 'Show on Main Page' : 'Hide from Main Page';
-            let html;
-            if (data.pdate) {
-                const pd = new Date(data.pdate);
-                const ed = new Date(data.edate);
-                let daysLeft = Math.ceil((ed - new Date()) / (1000 * 60 * 60 * 24));
-                if (daysLeft < 0) daysLeft = 0;
-                html = `<div class="card-header"><h3>${data.type} Details</h3></div>
-                    <div class="card-body">
-                        <div class="info-row"><span class="info-label">Purchase Date:</span><span class="info-value">${pd.toDateString()}</span></div>
-                        <div class="info-row"><span class="info-label">Expiry Date:</span><span class="info-value">${ed.toDateString()}</span></div>
-                        <div class="info-row"><span class="info-label">Days Left:</span><span class="info-value ${daysLeft <= 0 ? 'expired-text' : ''}">${daysLeft}</span></div>
-                    </div>
-                    ${daysLeft <= 0 ? `<div class="card-footer"><p class="expired-banner">${data.type} Expired</p></div>` : ''}`;
-            } else {
-                 html = `<div class="card-header"><h3>No Warranty Data</h3></div><div class="card-body"><p style="text-align:center; color:#333;">Click 'Add/Edit Details' to set warranty information.</p></div>`;
-            }
-            document.getElementById("details").innerHTML = html;
-        }
-
-        function showAddEditForm() {
-            document.getElementById('mainCard').style.display = 'none';
-            document.getElementById('formCard').style.display = 'block';
-        }
-        
-        function showChangePasswordForm(){
-            document.getElementById('mainCard').style.display = 'none';
-            document.getElementById('oldPassword').value = '';
-            document.getElementById('newPassword').value = '';
-            document.getElementById('changePasswordCard').style.display = 'block';
-        }
-
-        function cancelForm() {
-             document.getElementById('formCard').style.display = 'none';
-             document.getElementById('changePasswordCard').style.display = 'none';
-             document.getElementById('mainCard').style.display = 'block';
-        }
     </script>
 </body>
 </html>
