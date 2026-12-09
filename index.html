@@ -836,6 +836,76 @@
                     alert("System Resetting... Please wait 10 seconds and scan QR code in RainMaker App.");
                 });
             }
+        } 
+        // ૧. મોડ બદલવા માટે (Auto / Manual)
+        function setMode(mode) {
+            if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ set_mode: mode })
+            }).then(() => {
+                alert("Mode કમાન્ડ ક્લાઉડ પર મોકલાઈ ગઈ!");
+                setTimeout(updateStatus, 1500);
+            });
+        }
+
+        // ૨. પંપ ઓપરેટ કરવા માટે (Pump ON / OFF)
+        function controlRelay(state) {
+            if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ set_pump: state })
+            }).then(() => {
+                alert("Pump " + (state ? "ON" : "OFF") + " કમાન્ડ મોકલાઈ ગઈ!");
+                setTimeout(updateStatus, 1500);
+            });
+        }
+
+        // ૩. VC Bypass માટે
+        function setVCBypass() { 
+            if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ set_vcbypass: true })
+            }).then(() => {
+                alert("VC Bypass કમાન્ડ મોકલાઈ ગઈ!");
+                setTimeout(updateStatus, 1500);
+            });
+        }
+
+        // ૪. Auto VC માટે
+        function setAutoVC() { 
+            if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ set_autovc: 1 })
+            }).then(() => {
+                alert("Auto VC કમાન્ડ મોકલાઈ ગઈ!");
+                setTimeout(updateStatus, 1500);
+            });
+        }
+
+        // ૫. Sensor Type માટે
+        function setSensorType() { 
+            if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ set_sensortype: true })
+            }).then(() => {
+                alert("Sensor Type બદલવાની કમાન્ડ મોકલાઈ ગઈ!");
+                setTimeout(updateStatus, 1500);
+            });
+        }
+
+        // ૬. Restart System માટે
+        function restartSystem() { 
+            if(confirm("શું તમે ખરેખર સિસ્ટમ Restart કરવા માંગો છો?")) {
+                if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ restart: true })
+                }).then(() => alert("Restart કમાન્ડ મોકલાઈ ગઈ! ESP32 થોડીવારમાં રીસ્ટાર્ટ થશે."));
+            }
         }
         function openUptimeReset() {
             document.getElementById('warranty-overlay').style.display = 'flex';
