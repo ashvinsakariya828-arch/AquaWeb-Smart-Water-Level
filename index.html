@@ -252,10 +252,11 @@
         <p style="margin: 0 0 15px 0; color: var(--dark-gray); font-size: 0.95rem;">તમારો લાઈવ ડેટા લોડ કરવા માટે <b>Serial Key</b> દાખલ કરો:</p>
         <div style="display: flex; gap: 10px; justify-content: center; max-width: 550px; margin: 0 auto; flex-wrap: wrap;">
             <input type="text" id="inputSerialKey" placeholder="Enter Serial Key (e.g. XYZ-A1B2C3D4E5F6)" style="flex: 1; min-width: 240px; font-weight: bold; font-family: monospace; text-transform: uppercase; text-align: center; font-size: 1.1rem; border: 2px solid #ced4da;">
-            <button onclick="loginWithSerial()" style="width: auto; padding: 10px 25px; margin-top: 0; background-color: var(--green); font-size: 1rem;">View Device</button>
-            <button onclick="logoutSerial()" style="width: auto; padding: 10px 18px; margin-top: 0; background-color: var(--red); font-size: 1rem;">Clear</button>
-        </div>
-        <div id="authStatusMsg" style="margin-top: 12px; font-weight: bold; font-size: 1rem;">
+             <input type="password" id="inputDevicePassword" placeholder="Password (Default: 1234)" style="width: 180px; font-weight: bold; text-align: center; font-size: 1.05rem; border: 2px solid #ced4da; border-radius: 8px; padding: 10px;">
+            <button onclick="loginWithSerial()" style="width: auto; padding: 10px 22px; margin-top: 0; background-color: var(--green); font-size: 1rem;">Login Device</button>
+            <button onclick="logoutSerial()" style="width: auto; padding: 10px 16px; margin-top: 0; background-color: var(--red); font-size: 1rem;">Logout</button>
+        </div>  
+        <div id="authStatusMsg" style="margin-top: 12px; font-weight: bold; font-size: 1rem;">   
             <span style="color: var(--orange);">⚠️ Serial Number દાખલ કરો જેથી ડેટા લોડ થાય.</span>
         </div>
     </div>
@@ -408,6 +409,13 @@
                     <label>Relay/Pump Name (Alexa/Google Voice):</label> 
                     <input type="text" id="relayNameInput" placeholder="Enter Name (Default: Pump)">
                     <button type="button" class="btn" onclick="saveRelayNameCloud()" style="background-color: #6f42c1; margin-top: 5px;">Update Name & Restart</button>
+                </div>  
+                <hr>
+                <div class="form-group" style="background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #ced4da;">
+                    <label style="font-weight: bold; color: var(--primary-blue);">🔐 Change Device Access Password:</label>
+                    <input type="password" id="devOldPass" placeholder="Enter Current Password" style="margin-top: 6px;">
+                    <input type="password" id="devNewPass" placeholder="Enter New Password (min 4 chars)" style="margin-top: 6px;">
+                    <button type="button" class="btn" onclick="changeDevicePasswordCloud()" style="background-color: var(--primary-blue); margin-top: 8px;">Update Password Permanently</button>
                 </div>
             </form>
             <hr>
@@ -591,6 +599,8 @@
           // ૧. તમારો Firebase Realtime Database URL અહીં નાખો (છેલ્લે / ન મૂકવો)
         const FIREBASE_BASE_URL = "https://aquaweb-smart-water-level-default-rtdb.asia-southeast1.firebasedatabase.app";
         let activeSerialKey = localStorage.getItem("shakti_customer_serial") || "";
+       
+        let activeDevicePass = localStorage.getItem("shakti_device_pass") || "";
 
         function resetPlaceholders() {
             if (document.getElementById('cloudSerial')) document.getElementById('cloudSerial').textContent = "Not Connected";
@@ -628,26 +638,103 @@
             }
         }
 
-        function loginWithSerial() {
+        async function loginWithSerial() {
             const inputVal = document.getElementById('inputSerialKey').value.trim().toUpperCase();
-            if (!inputVal) { alert("કૃપા કરીને તમારો Serial Number દાખલ કરો!"); return; }
-            activeSerialKey = inputVal;
-            localStorage.setItem("shakti_customer_serial", activeSerialKey);
-            
-            // જો અગાઉ ટાઈમર બંધ થઈ ગયું હોય તો ફરી Auto-Refresh શરૂ કરવું
-            if (refreshIntervalId) clearInterval(refreshIntervalId);
-            refreshIntervalId = setInterval(updateStatus, 2500);
-            updateStatus(true);
+            const inputPass = document.getElementById('inputDevicePassword').value.trim();
+
+            if (!inputVal) { alert("કૃપા કરીને Serial Number દાખલ કરો!"); return; }
+            if (!inputPass) { alert("કૃપા કરીને Password દાખલ કરો! (Default: 1234)"); return; }
+
+            document.getElementById('authStatusMsg').innerHTML = `<span style="color:var(--primary-blue);">⏳ Verifying Password with Cloud...</span>`;
+
+            try {
+                const res = await fetch(`${FIREBASE_BASE_URL}/devices/${inputVal}.json`);
+                const data = await res.json();
+
+                if (!data || data === null) {
+                    alert("❌ આ Serial Number મળ્યો નથી અથવા ડિવાઇસ ઓફલાઇન છે!");
+                    resetPlaceholders();
+                    return;
+                }
+
+                // ડિફોલ્ટ પાસવર્ડ ૧૨૩૪ રહેશે જો ફ્લેશમાં સેટ ન હોય
+                const correctPass = (data.dev_pass !== undefined && data.dev_pass !== "") ? data.dev_pass : "1234";
+
+                if (inputPass !== correctPass) {
+                    alert("❌ ખોટો પાસવર્ડ! કૃપા કરીને સાચો પાસવર્ડ દાખલ કરો.");
+                    document.getElementById('authStatusMsg').innerHTML = `<span style="color:var(--red);">❌ ખોટો પાસવર્ડ! ઍક્સેસ નકારવામાં આવ્યો.</span>`;
+                    resetPlaceholders();
+                    return;
+                }
+
+                // સાચો પાસવર્ડ હોય તો જ લોગિન સફળ થશે
+                activeSerialKey = inputVal;
+                activeDevicePass = inputPass;
+                localStorage.setItem("shakti_customer_serial", activeSerialKey);
+                localStorage.setItem("shakti_device_pass", activeDevicePass);
+
+                alert("✅ Login Successful! ડિવાઇસ કનેક્ટ થઈ ગયું છે.");
+
+                if (refreshIntervalId) clearInterval(refreshIntervalId);
+                refreshIntervalId = setInterval(updateStatus, 2500);
+                updateStatus(true);
+
+            } catch (err) {
+                alert("ઇન્ટરનેટ કનેક્શન તપાસો!");
+                resetPlaceholders();
+            }
         }
-           
+
         function logoutSerial() {
             localStorage.removeItem("shakti_customer_serial");
+            localStorage.removeItem("shakti_device_pass");
             activeSerialKey = "";
+            activeDevicePass = "";
             document.getElementById('inputSerialKey').value = "";
-            document.getElementById('authStatusMsg').innerHTML = `<span style="color:var(--orange);">⚠️ Serial Number દાખલ કરો જેથી ડેટા લોડ થાય.</span>`;
+            document.getElementById('inputDevicePassword').value = "";
+            document.getElementById('authStatusMsg').innerHTML = `<span style="color:var(--orange);">⚠️ Serial Number અને Password દાખલ કરો.</span>`;
             resetPlaceholders();
             if (refreshIntervalId) clearInterval(refreshIntervalId);
-            alert("Serial Cleared! ડેટા હટાવી દીધો છે.");
+            alert("Logged Out Successfully!");
+        }
+
+        async function changeDevicePasswordCloud() {
+            if (!activeSerialKey) { alert("પહેલા Login કરો!"); return; }
+            const oldP = document.getElementById('devOldPass').value.trim();
+            const newP = document.getElementById('devNewPass').value.trim();
+
+            if (!oldP || !newP) { alert("બંને પાસવર્ડ બોક્સ ભરો!"); return; }
+            if (newP.length < 4) { alert("નવો પાસવર્ડ ઓછામાં ઓછો 4 અક્ષરનો હોવો જોઈએ!"); return; }
+
+            const res = await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`);
+            const data = await res.json();
+            const correctPass = (data && data.dev_pass) ? data.dev_pass : "1234";
+
+            if (oldP !== correctPass) {
+                alert("❌ જૂનો પાસવર્ડ ખોટો છે!");
+                return;
+            }
+
+            // ૧. Firebase મેઈન નોડમાં અપડેટ કરો
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ dev_pass: newP })
+            });
+
+            // ૨. ESP32 Flash Preferences માટે સેન્ડ કરો જેથી રીસ્ટાર્ટ પછી પણ સેવ રહે
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ dev_pass: newP, has_update: true })
+            });
+
+            localStorage.setItem("shakti_device_pass", newP);
+            activeDevicePass = newP;
+            document.getElementById('devOldPass').value = '';
+            document.getElementById('devNewPass').value = '';
+
+            alert("✅ નવો Password સફળતાપૂર્વક ESP32 ની Flash Memory અને Cloud માં સેવ થઈ ગયો છે!");
         }
 
         function updateStatus(isFirstLoad = false) {
