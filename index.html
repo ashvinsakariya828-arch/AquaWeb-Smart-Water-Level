@@ -428,9 +428,20 @@
                     <div class="form-group"><label>Current Cal:</label><input type="number" step="0.1" name="ccal" id="ccal"></div>
                     <button type="submit" class="btn" style="background-color: var(--red);">Save Calibration (Permanent)</button>
                 </form>
-            </div>
+            </div> 
         </div>
-        <script>
+        
+        </main>  
+        <footer class="footer">
+            <div class="visiting-card">
+                <p>© 2025 ShaktiPrime®- Water Controller</p>
+                <p><b>ShaktiPrime®</b></p>
+                <p>Email: <a href="mailto:info.shaktiprime@gmail.com" class="email">info.shaktiprime@gmail.com</a></p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
             function unlockAdvanced() {
                 var pass = document.getElementById('advPass').value;
                 if(pass === '123456789') {
@@ -448,20 +459,21 @@
                 const uc = parseFloat(document.getElementById('uc').value);
                 const oc = parseFloat(document.getElementById('oc').value);
 
-                // ૧. ESP32 Preferences માટે કમાન્ડ મોકલો
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ price: price, uc: uc, oc: oc, has_update: true })
-                });
-
-                // ૨. મેઈન નોડમાં પણ તરત અપડેટ કરો જેથી રીફ્રેશમાં જૂની વેલ્યુ ન આવે!
+                // ૧. મેઈન નોડમાં તરત જ અપડેટ કરો
                 await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
                     method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ unitPrice: price, uct: uc, oct: oc })
                 });
 
-                alert("✅ General Settings Saved Successfully!");
-                updateStatus();
+                // ૨. ESP32 Flash Preferences માટે કમાન્ડ મોકલો
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ price: price, uc: uc, oc: oc, has_update: true })
+                });
+
+                alert("✅ General Settings Saved to Flash & Cloud!");
             }
 
             async function saveCalibrationCloud(event) {
@@ -472,31 +484,43 @@
                 const vcal = parseFloat(document.getElementById('vcal').value);
                 const ccal = parseFloat(document.getElementById('ccal').value);
 
-                // ૧. ESP32 Preferences માટે કમાન્ડ મોકલો
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ ov: ov, uv: uv, vcal: vcal, ccal: ccal, has_update: true })
-                });
-
-                // ૨. મેઈન નોડમાં પણ તરત અપડેટ કરો જેથી રીફ્રેશમાં જૂની વેલ્યુ ન આવે!
+                // ૧. મેઈન નોડમાં તરત અપડેટ
                 await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
                     method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ ovt: ov, uvt: uv, vcal: vcal, ccal: ccal })
                 });
 
-                alert("✅ Calibration Settings Saved Successfully!");
-                updateStatus();
+                // ૨. ESP32 Flash Calibration સેવિંગ માટે કમાન્ડ
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ov: ov, uv: uv, vcal: vcal, ccal: ccal, has_update: true })
+                });
+
+                alert("✅ System Calibration Saved Permanently!");
             }
 
-            function saveRelayNameCloud() {
+            async function saveRelayNameCloud() {
                 if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
-                const rName = document.getElementById('relayNameInput').value;
-                if (!rName) { alert("कृपया નામ દાખલ કરો!"); return; }
+                const rName = document.getElementById('relayNameInput').value.trim();
+                if (!rName) { alert("કૃપા કરીને નામ દાખલ કરો!"); return; }
 
-                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                // ૧. મેઈન નોડ પર લાઈવ અપડેટ
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
                     method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ r_name: rName })
+                });
+
+                // ૨. ESP32 Preferences માટે કમાન્ડ
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ r_name: rName, has_update: true })
-                }).then(() => alert("Relay Name Sent to Cloud!"));
+                });
+
+                alert("✅ Relay Name Saved! Updating ESP32...");
             }
 
             function saveWifiCloud(event) {
@@ -507,19 +531,11 @@
 
                 fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
                     method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ new_ssid: ssid, new_pass: pass, has_update: true })
                 }).then(() => alert("WiFi Credentials Sent to Cloud! Device will restart."));
             }
-        </script>
-        </main>
-        <footer class="footer">
-            <div class="visiting-card">
-                <p>© 2025 ShaktiPrime®- Water Controller</p>
-                <p><b>ShaktiPrime®</b></p>
-                <p>Email: <a href="mailto:info.shaktiprime@gmail.com" class="email">info.shaktiprime@gmail.com</a></p>
-            </div>
-        </footer>
-    </div>
+    </script>
 
     <div id="warranty-overlay">
         <div class="glass-card" id="passwordCard">
@@ -799,28 +815,31 @@
                 const sensorBtn = document.getElementById('sensorTypeBtn');  
                 sensorBtn.textContent = data.useFloatSwitch ? 'Sensor: Float Switch' : 'Sensor: Wire Sensor';
                 sensorBtn.style.backgroundColor = data.useFloatSwitch ? 'var(--orange)' : 'var(--dark-gray)';
-                
-                // જો યુઝર ઇનપુટ બૉક્સમાં ટાઇપ કરતો હોય તો બેકગ્રાઉન્ડ ડેટા તેને ઓવરરાઈટ નહીં કરે
+               
+                // જ્યારે યુઝર ઇનપુટ બોક્સમાં ટાઈપ કરતો હોય ત્યારે લાઈવ રીફ્રેશ ડેટા બોક્સમાં લખેલા આંકડા ભૂંસી ન નાખે તેનું લોજિક:
                 if (document.activeElement !== document.getElementById('price') && data.unitPrice !== undefined) {
                     document.getElementById('price').value = data.unitPrice;
                 }
-                if (document.activeElement !== document.getElementById('ov') && data.ovt !== undefined) {
-                    document.getElementById('ov').value = data.ovt;
+                if (document.activeElement !== document.getElementById('uc') && (data.uct !== undefined || data.underCurrentThreshold !== undefined)) {
+                    document.getElementById('uc').value = (data.uct !== undefined) ? data.uct : data.underCurrentThreshold;
                 }
-                if (document.activeElement !== document.getElementById('uv') && data.uvt !== undefined) {
-                    document.getElementById('uv').value = data.uvt;
+                if (document.activeElement !== document.getElementById('oc') && (data.oct !== undefined || data.overCurrentThreshold !== undefined)) {
+                    document.getElementById('oc').value = (data.oct !== undefined) ? data.oct : data.overCurrentThreshold;
                 }
-                if (document.activeElement !== document.getElementById('oc') && data.oct !== undefined) {
-                    document.getElementById('oc').value = data.oct;
+                if (document.activeElement !== document.getElementById('ov') && (data.ovt !== undefined || data.overVoltageThreshold !== undefined)) {
+                    document.getElementById('ov').value = (data.ovt !== undefined) ? data.ovt : data.overVoltageThreshold;
                 }
-                if (document.activeElement !== document.getElementById('uc') && data.uct !== undefined) {
-                    document.getElementById('uc').value = data.uct;
+                if (document.activeElement !== document.getElementById('uv') && (data.uvt !== undefined || data.underVoltageThreshold !== undefined)) {
+                    document.getElementById('uv').value = (data.uvt !== undefined) ? data.uvt : data.underVoltageThreshold;
                 }
                 if (document.activeElement !== document.getElementById('vcal') && data.vcal !== undefined) {
                     document.getElementById('vcal').value = data.vcal;
                 }
                 if (document.activeElement !== document.getElementById('ccal') && data.ccal !== undefined) {
                     document.getElementById('ccal').value = data.ccal;
+                }
+                if (document.activeElement !== document.getElementById('relayNameInput') && data.r_name) {
+                    document.getElementById('relayNameInput').value = data.r_name;
                 }
                 document.getElementById('ipAddress').textContent = data.ipAddress;
                 document.body.style.backgroundImage = `linear-gradient(to top, var(--primary-blue) ${data.tankLevel}%, var(--light-blue) ${data.tankLevel}%)`;
@@ -834,41 +853,40 @@
             });
         }
 
-        function resetEnergyCost() { 
-            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
-            if(confirm("Are you sure?")) { 
-                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                    method: 'PUT',
-                    body: JSON.stringify({ reset_energy: 1 })
-                }).then(() => alert("Energy Reset Command Sent to Cloud!")); 
-            } 
+        function openUptimeReset() {
+            document.getElementById('warranty-overlay').style.display = 'flex';
+            document.getElementById('uptimePasswordInput').value = '';
+            document.getElementById('uptimePasswordCard').style.display = 'block';
+            document.getElementById('passwordCard').style.display = 'none';
+            document.getElementById('mainCard').style.display = 'none';
         }
 
-        function setSensorType() { 
-            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
-            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                method: 'PUT',
-                body: JSON.stringify({ toggle_sensor: 1 })
-            }).then(() => alert("Sensor Type Toggle Sent to Cloud!"));
-        }  
-
-        function setVCBypass() { 
-            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
-            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                method: 'PUT',
-                body: JSON.stringify({ toggle_vcbypass: 1 })
-            }).then(() => alert("VC Bypass Command Sent to Cloud!"));
-        }
-
-        function setAutoVC() { 
-            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
-            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
-                method: 'PUT',
-                body: JSON.stringify({ toggle_autovc: 1 })
-            }).then(() => alert("Auto VC Toggle Sent to Cloud!"));
+        function displayWarrantyOnMainPage() {
+            const displayArea = document.getElementById('warranty-display-area');
+            if (!displayArea) return;
+            if (warrantyData.hidden || !warrantyData.pdate) {
+                displayArea.innerHTML = '';
+                displayArea.style.display = 'none';
+                return;
+            }
+            displayArea.style.display = 'block';
+            const ed = new Date(warrantyData.edate);
+            let daysLeft = Math.ceil((ed - new Date()) / (1000 * 60 * 60 * 24));
+            if (daysLeft < 0) daysLeft = 0;
+            let html = `<div class="w-card-header"><h4>${warrantyData.type} Details</h4></div>
+                <div class="w-card-body">
+                    <div class="info-row"><span class="info-label">Purchase Date:</span><span class="info-value">${new Date(warrantyData.pdate).toDateString()}</span></div>
+                    <div class="info-row"><span class="info-label">Expiry Date:</span><span class="info-value">${ed.toDateString()}</span></div>
+                    <div class="info-row"><span class="info-label">Days Left:</span><span class="info-value ${daysLeft <= 0 ? 'expired-text' : ''}">${daysLeft}</span></div>
+                </div>`;
+            if (daysLeft <= 0) {
+                html += `<div class="w-card-footer"><p class="expired-banner">${warrantyData.type} Expired</p></div>`;
+            }
+            displayArea.innerHTML = html;
         }
 
         async function submitUptimeReset() {
+
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             const pass = document.getElementById('uptimePasswordInput').value;
             if (pass === "12345678") {
@@ -918,10 +936,12 @@
             if (durType === "months") { expiry.setMonth(expiry.getMonth() + dur); } 
             else { expiry.setFullYear(expiry.getFullYear() + dur); }
 
-            const wType = document.getElementById("warrantyType").value;
+            const wType = document.getElementById("warrantyType").value;  
 
+            // ૧. મેઈન નોડ પર લાઈવ અપડેટ
             await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
                 method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     warranty_pdate: date.toString(),
                     warranty_edate: expiry.toString(),
@@ -929,7 +949,19 @@
                 })
             });
 
-            alert("Warranty Data Saved to Cloud!");
+            // ૨. ESP32 Flash Memory સેવિંગ માટે મોકલો (જેથી ESP32 તેને ભૂંસી ન નાખે)
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    w_pdate: date.toString(),
+                    w_edate: expiry.toString(),
+                    w_type: wType,
+                    has_update: true
+                })
+            });
+
+            alert("Warranty Data Saved to Cloud & ESP32!");
             closeOverlays();
             updateStatus();
         }
@@ -946,54 +978,163 @@
             const correctPass = (data && data.w_pass) ? data.w_pass : "1234";
 
             if (oldPass === correctPass) {
+                // ૧. મેઈન નોડ
                 await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
                     method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ w_pass: newPass })
                 });
-                alert("Password updated successfully!");
+
+                // ૨. ESP32 Preferences માટે મોકલો
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ w_pass: newPass, has_update: true })
+                });
+
+                alert("Password updated successfully in Cloud & Device!");
                 closeOverlays();
             } else {
                 alert("Incorrect Old Password!");
             }
-        }   
+        }
+
+        async function toggleMainPageVisibility() {     
+            if (!currentPassword || !activeSerialKey) { alert("Session expired."); closeOverlays(); return; }
+            warrantyData.hidden = !warrantyData.hidden;
+
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ warranty_hidden: warrantyData.hidden })
+            });
+
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ w_hidden: warrantyData.hidden, has_update: true })
+            });
+
+            alert("Visibility setting updated!");
+            updateStatus();
+            closeOverlays();
+        }
+        
+        async function clearWarrantyData() {
+            if (!currentPassword || !activeSerialKey) { alert("Session expired."); closeOverlays(); return; }
+            if (confirm("Are you sure you want to delete all warranty data? This cannot be undone.")) {
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        warranty_pdate: "",
+                        warranty_edate: "",
+                        warranty_type: "Warranty"
+                    })
+                });
+
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        w_pdate: "",
+                        w_edate: "",
+                        w_type: "Warranty",
+                        has_update: true
+                    })
+                });
+
+                alert("Warranty data cleared!");
+                updateStatus();
+                closeOverlays();
+            }
+        } 
         function updateProtectionValue(id, val, trig) { const el = document.getElementById(id); el.textContent = val; el.classList.toggle('triggered', trig); }
         function updateProtectionIndicator(ledId, itemId, isActive) { document.getElementById(ledId).className = `indicator ${isActive ? 'high' : 'low'}`; document.getElementById(itemId).classList.toggle('protection-active', isActive); }
         function checkProtectionAlerts(data) { const isProt = data.protectionMessage.includes('FAULT'); if (isProt && lastAlertState !== data.protectionMessage) { document.getElementById('alertMessage').textContent = data.protectionMessage; document.getElementById('fullPageAlert').style.display = 'flex'; } lastAlertState = isProt ? data.protectionMessage : null; }
         function toggleAutoRefresh() { const chk = document.getElementById('autoRefreshCheckbox'); if (chk.checked) { refreshIntervalId = setInterval(updateStatus, 2500); } else { clearInterval(refreshIntervalId); } localStorage.setItem('autoRefresh', chk.checked); }
-
+  
         function setMode(mode) {
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
+            if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                 method: 'PUT',
-                body: JSON.stringify({ set_mode: mode })
-            }).then(() => alert("Mode કમાન્ડ મોકલાઈ ગઈ!"));
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ "set_mode": mode })
+            }).then(() => {
+                // UI તરત અપડેટ કરવો
+                document.getElementById('autoBtn').style.backgroundColor = (mode === 1) ? 'var(--primary-blue)' : 'var(--dark-gray)';
+                document.getElementById('manualBtn').style.backgroundColor = (mode === 0) ? 'var(--primary-blue)' : 'var(--dark-gray)';
+            });
         }
 
         function controlRelay(state) {
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
+            if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                 method: 'PUT',
-                body: JSON.stringify({ set_pump: state })
-            }).then(() => alert("Pump " + (state ? "ON" : "OFF") + " કમાન્ડ મોકલાઈ ગઈ!"));
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ "set_pump": state })
+            }).then(() => {
+                document.getElementById('pumpStatus').textContent = state ? 'ON' : 'OFF';
+            });
+        }
+
+        function setSensorType() { 
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ "toggle_sensor": 1 })
+            });
+        }  
+
+        function setVCBypass() { 
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ "toggle_vcbypass": 1 })
+            });
+        }
+
+        function setAutoVC() { 
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ "toggle_autovc": 1 })
+            });
+        }
+
+        function resetEnergyCost() { 
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            if(confirm("Are you sure?")) { 
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ "reset_energy": 1 })
+                }).then(() => alert("Energy Reset Command Sent!")); 
+            } 
         }
 
         function restartSystem() { 
-            if(!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             if(confirm("Restart System?")) {
                 fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                     method: 'PUT',
-                    body: JSON.stringify({ restart: 1 })
-                }).then(() => alert("Restart Command Sent to Cloud!"));
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ "restart": 1 })
+                }).then(() => alert("Restart Command Sent!"));
             } 
         }
 
         function triggerQRReset() {
-            if(!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             if(confirm("Are you sure? This will CLEAR ALL WiFi & SETTINGS.")) {
                 fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                     method: 'PUT',
-                    body: JSON.stringify({ prov_reset: 1 })
-                }).then(() => alert("QR Reset Command Sent to Cloud!"));
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ "prov_reset": 1 })
+                }).then(() => alert("QR Reset Command Sent!"));
             }
         }
 
@@ -1066,35 +1207,6 @@
              document.getElementById('formCard').style.display = 'none';
              document.getElementById('changePasswordCard').style.display = 'none';
              document.getElementById('mainCard').style.display = 'block';
-        }
-
-        async function toggleMainPageVisibility() {
-            if (!currentPassword || !activeSerialKey) { alert("Session expired."); closeOverlays(); return; }
-            warrantyData.hidden = !warrantyData.hidden;
-            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
-                method: 'PATCH',
-                body: JSON.stringify({ warranty_hidden: warrantyData.hidden })
-            });
-            alert("Visibility setting updated!");
-            updateStatus();
-            closeOverlays();
-        }
-        
-        async function clearWarrantyData() {
-            if (!currentPassword || !activeSerialKey) { alert("Session expired."); closeOverlays(); return; }
-            if (confirm("Are you sure you want to delete all warranty data? This cannot be undone.")) {
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({
-                        warranty_pdate: "",
-                        warranty_edate: "",
-                        warranty_type: "Warranty"
-                    })
-                });
-                alert("Warranty data cleared!");
-                updateStatus();
-                closeOverlays();
-            }
         }
     </script>
 </body>
