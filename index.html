@@ -376,14 +376,14 @@
                 <div class="status-item"><span class="status-label">Auto Refresh</span>
                     <label class="switch"><input type="checkbox" id="autoRefreshCheckbox" onclick="toggleAutoRefresh()"><span class="slider"></span></label>
                 </div>
-                <div class="status-grid">
-                   <div class="status-item" style="background: #eef5ff; padding: 8px 12px; border-radius: 8px; border: 1px dashed #007bff; margin-bottom: 12px;">
-                        <span class="status-label" style="color: #0056b3;">🔑 Cloud Serial ID:</span>
-                        <span class="status-value" id="cloudSerial" style="color: #007bff; font-family: monospace; font-size: 1.15rem; letter-spacing: 1px;">Loading...</span>
+                <div class="status-grid">  
+                    <div class="status-item" style="background: #eef5ff; padding: 10px 14px; border-radius: 8px; border: 1px dashed #007bff; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                        <span class="status-label" style="color: #0056b3; font-weight: bold;">🔑 Cloud Serial ID:</span>
+                        <span class="status-value" id="cloudSerial" style="color: #007bff; font-family: monospace; font-size: 1.05rem; letter-spacing: 0.5px; float: none; word-break: break-all;">Loading...</span>
                     </div>
-                      <div class="status-item" style="background: #f0fff4; padding: 8px 12px; border-radius: 8px; border: 1px dashed #28a745; margin-bottom: 12px;">
-                        <span class="status-label" style="color: #1e7e34;">📍 Device Location / Name:</span>
-                        <span class="status-value" id="cloudDeviceName" style="color: #28a745; font-weight: bold; font-size: 1.15rem;">--</span>
+                   <div class="status-item" style="background: #f0fff4; padding: 10px 14px; border-radius: 8px; border: 1px dashed #28a745; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                        <span class="status-label" style="color: #1e7e34; font-weight: bold;">📍 Device Location / Name:</span>
+                        <span class="status-value" id="cloudDeviceName" style="color: #28a745; font-weight: bold; font-size: 1.05rem; float: none; word-break: break-word;">--</span>
                     </div>
                     <div class="status-item"><span class="status-label">Mode:</span><span class="status-value" id="mode">--</span></div>
                     <div class="status-item"><span class="status-label">Pump:</span><span class="status-value" id="pumpStatus">--</span></div>
