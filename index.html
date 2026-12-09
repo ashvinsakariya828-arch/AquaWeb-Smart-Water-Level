@@ -815,36 +815,132 @@
         }
 
         function resetEnergyCost() { 
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             if(confirm("Are you sure?")) { 
-                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ reset_energy: true, has_update: true })
-                }).then(() => alert("Energy Reset Command Sent!")); 
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ reset_energy: 1 })
+                }).then(() => alert("Energy Reset Command Sent to Cloud!")); 
             } 
         }
+
+        function setSensorType() { 
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ toggle_sensor: 1 })
+            }).then(() => alert("Sensor Type Toggle Sent to Cloud!"));
+        }  
+
+        function setVCBypass() { 
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ toggle_vcbypass: 1 })
+            }).then(() => alert("VC Bypass Command Sent to Cloud!"));
+        }
+
+        function setAutoVC() { 
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ toggle_autovc: 1 })
+            }).then(() => alert("Auto VC Toggle Sent to Cloud!"));
+        }
+
+        async function submitUptimeReset() {
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            const pass = document.getElementById('uptimePasswordInput').value;
+            if (pass === "12345678") {
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ reset_uptime: 1 })
+                });
+                alert("Uptime Reset Command Sent to Cloud!");
+                closeOverlays();
+            } else {
+                alert("Failed to reset uptime: Incorrect Password.");
+            }
+        }
+
+        async function checkPassword() {
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            const password = document.getElementById("passwordInput").value;
+            if (!password) { alert("Please enter a password."); return; }
+
+            const res = await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`);
+            const data = await res.json();
+            const correctPass = (data && data.w_pass) ? data.w_pass : "1234";
+
+            if (password === correctPass) {
+                currentPassword = password;
+                document.getElementById('passwordCard').style.display = 'none';
+                showMainCard({
+                    pdate: data.warranty_pdate || "",
+                    edate: data.warranty_edate || "",
+                    type: data.warranty_type || "Warranty",
+                    hidden: data.warranty_hidden || false
+                });
+            } else {
+                alert("Incorrect password!");
+            }
+        }
+
+        async function saveData() {
+            if (!currentPassword || !activeSerialKey) { alert("Session expired. Please re-enter serial."); closeOverlays(); return; }
+            const purDateStr = document.getElementById("purchaseDate").value;
+            const dur = parseInt(document.getElementById("duration").value);
+            if (!purDateStr || !dur || isNaN(dur)) { alert("Please fill all fields correctly."); return; }
+            
+            const date = new Date(purDateStr);
+            let expiry = new Date(date);
+            const durType = document.getElementById("durationType").value;
+            if (durType === "months") { expiry.setMonth(expiry.getMonth() + dur); } 
+            else { expiry.setFullYear(expiry.getFullYear() + dur); }
+
+            const wType = document.getElementById("warrantyType").value;
+
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    warranty_pdate: date.toString(),
+                    warranty_edate: expiry.toString(),
+                    warranty_type: wType
+                })
+            });
+
+            alert("Warranty Data Saved to Cloud!");
+            closeOverlays();
+            updateStatus();
+        }
+
+        async function changePassword() {
+            if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            const oldPass = document.getElementById("oldPassword").value;
+            const newPass = document.getElementById("newPassword").value;
+            if (!oldPass || !newPass) { alert("Please fill both password fields."); return; }
+            if (newPass.length < 4) { alert("New password must be at least 4 characters."); return; }
+
+            const res = await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`);
+            const data = await res.json();
+            const correctPass = (data && data.w_pass) ? data.w_pass : "1234";
+
+            if (oldPass === correctPass) {
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ w_pass: newPass })
+                });
+                alert("Password updated successfully!");
+                closeOverlays();
+            } else {
+                alert("Incorrect Old Password!");
+            }
+        }   
         function updateProtectionValue(id, val, trig) { const el = document.getElementById(id); el.textContent = val; el.classList.toggle('triggered', trig); }
         function updateProtectionIndicator(ledId, itemId, isActive) { document.getElementById(ledId).className = `indicator ${isActive ? 'high' : 'low'}`; document.getElementById(itemId).classList.toggle('protection-active', isActive); }
         function checkProtectionAlerts(data) { const isProt = data.protectionMessage.includes('FAULT'); if (isProt && lastAlertState !== data.protectionMessage) { document.getElementById('alertMessage').textContent = data.protectionMessage; document.getElementById('fullPageAlert').style.display = 'flex'; } lastAlertState = isProt ? data.protectionMessage : null; }
         function toggleAutoRefresh() { const chk = document.getElementById('autoRefreshCheckbox'); if (chk.checked) { refreshIntervalId = setInterval(updateStatus, 2500); } else { clearInterval(refreshIntervalId); } localStorage.setItem('autoRefresh', chk.checked); }
-        
-        function setSensorType() { 
-            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                method: 'PATCH',
-                body: JSON.stringify({ toggle_sensor: true, has_update: true })
-            }).then(() => alert("Sensor Type Toggle Sent!"));
-        }  
-        function setVCBypass() { 
-            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                method: 'PATCH',
-                body: JSON.stringify({ toggle_vcbypass: true, has_update: true })
-            }).then(() => alert("VC Bypass Command Sent!"));
-        }
-        function setAutoVC() { 
-            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                method: 'PATCH',
-                body: JSON.stringify({ toggle_autovc: true, has_update: true })
-            }).then(() => alert("Auto VC Toggle Sent!"));
-        }
+
         function setMode(mode) {
             if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
@@ -852,6 +948,7 @@
                 body: JSON.stringify({ set_mode: mode })
             }).then(() => alert("Mode કમાન્ડ મોકલાઈ ગઈ!"));
         }
+
         function controlRelay(state) {
             if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
@@ -859,44 +956,33 @@
                 body: JSON.stringify({ set_pump: state })
             }).then(() => alert("Pump " + (state ? "ON" : "OFF") + " કમાન્ડ મોકલાઈ ગઈ!"));
         }
+
         function restartSystem() { 
+            if(!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
             if(confirm("Restart System?")) {
                 fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                     method: 'PUT',
                     body: JSON.stringify({ restart: 1 })
-                }).then(() => alert("Restart Command Sent!"));
+                }).then(() => alert("Restart Command Sent to Cloud!"));
             } 
         }
+
         function triggerQRReset() {
+            if(!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
             if(confirm("Are you sure? This will CLEAR ALL WiFi & SETTINGS.")) {
                 fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                     method: 'PUT',
                     body: JSON.stringify({ prov_reset: 1 })
-                }).then(() => alert("QR Reset Command Sent!"));
+                }).then(() => alert("QR Reset Command Sent to Cloud!"));
             }
         }
+
         function openUptimeReset() {
             document.getElementById('warranty-overlay').style.display = 'flex';
             document.getElementById('uptimePasswordInput').value = '';
             document.getElementById('uptimePasswordCard').style.display = 'block';
             document.getElementById('passwordCard').style.display = 'none';
             document.getElementById('mainCard').style.display = 'none';
-        }
-
-        async function submitUptimeReset() {
-            const pass = document.getElementById('uptimePasswordInput').value;
-            if (pass) {
-                const response = await fetch(`/resetuptime?pass=${encodeURIComponent(pass)}`);
-                if (response.ok) {
-                    alert("Uptime reset successfully!");
-                    closeOverlays();
-                    updateStatus();
-                } else {
-                    alert("Failed to reset uptime: Incorrect Password.");
-                }
-            } else {
-                alert("Please enter the password.");
-            }
         }
       
         document.addEventListener('DOMContentLoaded', () => { 
@@ -931,7 +1017,7 @@
             let daysLeft = Math.ceil((ed - new Date()) / (1000 * 60 * 60 * 24));
             if (daysLeft < 0) daysLeft = 0;
             let html = `<div class="w-card-header"><h4>${warrantyData.type} Details</h4></div>
-                <div class="w-card-body">
+               <div class="w-card-body">
                     <div class="info-row"><span class="info-label">Purchase Date:</span><span class="info-value">${new Date(warrantyData.pdate).toDateString()}</span></div>
                     <div class="info-row"><span class="info-label">Expiry Date:</span><span class="info-value">${ed.toDateString()}</span></div>
                     <div class="info-row"><span class="info-label">Days Left:</span><span class="info-value ${daysLeft <= 0 ? 'expired-text' : ''}">${daysLeft}</span></div>
@@ -955,22 +1041,6 @@
             currentPassword = null;
         }
 
-        async function checkPassword() {
-            const password = document.getElementById("passwordInput").value;
-            if (!password) { alert("Please enter a password."); return; }
-            const formData = new FormData();
-            formData.append('password', password);
-            const response = await fetch('/verifywarrantypassword', { method: 'POST', body: formData });
-            if (response.ok) {
-                currentPassword = password;
-                const data = await response.json();
-                document.getElementById('passwordCard').style.display = 'none';
-                showMainCard(data);
-            } else {
-                alert("Incorrect password!");
-            }
-        }
-        
         function showMainCard(data) {
             document.getElementById('mainCard').style.display = 'block';
             document.getElementById('toggleBtn').textContent = data.hidden ? 'Show on Main Page' : 'Hide from Main Page';
@@ -1011,78 +1081,32 @@
              document.getElementById('mainCard').style.display = 'block';
         }
 
-        async function saveData() {
-            if (!currentPassword) { alert("Session expired. Please re-enter password."); closeOverlays(); return; }
-            const purDateStr = document.getElementById("purchaseDate").value;
-            const dur = parseInt(document.getElementById("duration").value);
-            if (!purDateStr || !dur || isNaN(dur)) { alert("Please fill all fields correctly."); return; }
-            
-            const date = new Date(purDateStr);
-            let expiry = new Date(date);
-            const durType = document.getElementById("durationType").value;
-            if (durType === "months") { expiry.setMonth(expiry.getMonth() + dur); } 
-            else { expiry.setFullYear(expiry.getFullYear() + dur); }
-            
-            const formData = new FormData();
-            formData.append('password', currentPassword);
-            formData.append('pdate_str', date.toString());
-            formData.append('edate', expiry.toString());
-            formData.append('type', document.getElementById("warrantyType").value);
-            
-            const response = await fetch('/savewarranty', { method: 'POST', body: formData });
-            if (response.ok) {
-                alert("Warranty data saved successfully!");
-                await updateStatus();
-                closeOverlays();
-            } else {
-                alert("Failed to save data: " + await response.text());
-            }
-        }
-        
-        async function changePassword() {
-            const oldPass = document.getElementById("oldPassword").value;
-            const newPass = document.getElementById("newPassword").value;
-            if (!oldPass || !newPass) { alert("Please fill both password fields."); return; }
-            if (newPass.length < 4) { alert("New password must be at least 4 characters."); return; }
-            const formData = new FormData();
-            formData.append('old_pass', oldPass);
-            formData.append('new_pass', newPass);
-            const response = await fetch('/savewarrantypassword', { method: 'POST', body: formData });
-            if(response.ok) {
-                alert("Password updated successfully!");
-                closeOverlays();
-            } else {
-                alert("Failed to update password: " + await response.text());
-            }
-        }
-
         async function toggleMainPageVisibility() {
-            if (!currentPassword) { alert("Session expired."); closeOverlays(); return; }
-            const formData = new FormData();
-            formData.append('password', currentPassword);
-            const response = await fetch('/togglewarranty', { method: 'POST', body: formData });
-            if (response.ok) {
-                alert("Visibility setting updated!");
-                await updateStatus();
-                closeOverlays();
-            } else {
-                alert("Error: " + await response.text());
-            }
+            if (!currentPassword || !activeSerialKey) { alert("Session expired."); closeOverlays(); return; }
+            warrantyData.hidden = !warrantyData.hidden;
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                method: 'PATCH',
+                body: JSON.stringify({ warranty_hidden: warrantyData.hidden })
+            });
+            alert("Visibility setting updated!");
+            updateStatus();
+            closeOverlays();
         }
         
         async function clearWarrantyData() {
-            if (!currentPassword) { alert("Session expired."); closeOverlays(); return; }
+            if (!currentPassword || !activeSerialKey) { alert("Session expired."); closeOverlays(); return; }
             if (confirm("Are you sure you want to delete all warranty data? This cannot be undone.")) {
-                const formData = new FormData();
-                formData.append('password', currentPassword);
-                const response = await fetch('/clearwarranty', { method: 'POST', body: formData });
-                if (response.ok) {
-                    alert("Warranty data cleared!");
-                    await updateStatus();
-                    closeOverlays();
-                } else {
-                     alert("Failed to clear data: " + await response.text());
-                }
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        warranty_pdate: "",
+                        warranty_edate: "",
+                        warranty_type: "Warranty"
+                    })
+                });
+                alert("Warranty data cleared!");
+                updateStatus();
+                closeOverlays();
             }
         }
     </script>
