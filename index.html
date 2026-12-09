@@ -245,19 +245,94 @@
             </div>
             <p class="subtitle">-Global Technologies-</p>
             <p class="subtitle">AquaWeb Model: AW-SMART-X1 - ShaktiPrime®</p>
-        </header>
-         <!-- 🔐 Customer Serial Number Input Bar (આખું પેજ હંમેશા દેખાશે) -->
+        </header>  
+          <!-- 🔐 Customer Serial Number Input Bar (૧૦૦% Mobile & Laptop Fit) -->
+    <style>
+        .login-responsive-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            max-width: 1050px;
+            margin: 0 auto;
+            flex-wrap: wrap;
+        }
+        .login-input-key {
+            flex: 1.4;
+            min-width: 220px;
+            font-weight: bold;
+            font-family: monospace;
+            text-transform: uppercase;
+            text-align: center;
+            font-size: 1.05rem;
+            border: 2px solid #ced4da;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .login-input-name {
+            flex: 1.2;
+            min-width: 190px;
+            font-weight: bold;
+            text-align: center;
+            font-size: 1.05rem;
+            border: 2px solid #ced4da;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        .login-input-pass {
+            flex: 1;
+            min-width: 160px;
+            font-weight: bold;
+            text-align: center;
+            font-size: 1.05rem;
+            border: 2px solid #ced4da;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        .login-btn-row {
+            display: flex;
+            gap: 8px;
+            flex: 1.2;
+            min-width: 230px;
+        }
+        .login-btn-row button {
+            margin-top: 0;
+            padding: 11px 18px;
+            font-size: 1rem;
+            flex: 1;
+        }
+        @media (max-width: 768px) {
+            .login-responsive-container {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .login-input-key, .login-input-name, .login-input-pass {
+                width: 100% !important;
+                min-width: 100% !important;
+            }
+            .login-btn-row {
+                width: 100% !important;
+                min-width: 100% !important;
+            }
+        }
+    </style>
+
     <div class="card" style="margin-bottom: 25px; border: 2px solid var(--primary-blue); background: #ffffff; text-align: center;">
-        <h3 style="margin: 0 0 8px 0; color: var(--primary-blue); font-size: 1.3rem;">🔐 Customer Device Serial Key</h3>
-        <p style="margin: 0 0 15px 0; color: var(--dark-gray); font-size: 0.95rem;">તમારો લાઈવ ડેટા લોડ કરવા માટે <b>Serial Key</b> દાખલ કરો:</p>
-        <div style="display: flex; gap: 10px; justify-content: center; max-width: 550px; margin: 0 auto; flex-wrap: wrap;">
-            <input type="text" id="inputSerialKey" placeholder="Enter Serial Key (e.g. XYZ-A1B2C3D4E5F6)" style="flex: 1; min-width: 240px; font-weight: bold; font-family: monospace; text-transform: uppercase; text-align: center; font-size: 1.1rem; border: 2px solid #ced4da;">
-             <input type="text" id="inputDeviceName" placeholder="Device/Location Name (e.g. Home Terrace)" style="flex: 1; min-width: 200px; font-weight: bold; text-align: center; font-size: 1.05rem; border: 2px solid #ced4da; border-radius: 8px; padding: 10px;">
-            <input type="password" id="inputDevicePassword" placeholder="Password (Default: 1234)" style="width: 170px; font-weight: bold; text-align: center; font-size: 1.05rem; border: 2px solid #ced4da; border-radius: 8px; padding: 10px;">
-            <button onclick="loginWithSerial()" style="width: auto; padding: 10px 22px; margin-top: 0; background-color: var(--green); font-size: 1rem;">Login Device</button>
-            <button onclick="logoutSerial()" style="width: auto; padding: 10px 16px; margin-top: 0; background-color: var(--red); font-size: 1rem;">Logout</button>
-            </div>  
-        <div id="authStatusMsg" style="margin-top: 12px; font-weight: bold; font-size: 1rem;">   
+        <h3 style="margin: 0 0 8px 0; color: var(--primary-blue); font-size: 1.3rem;">🔐 Customer Device Login & Setup</h3>
+        <p style="margin: 0 0 15px 0; color: var(--dark-gray); font-size: 0.95rem;">તમારો લાઈવ ડેટા લોડ કરવા માટે <b>Serial Key, Location Name</b> અને <b>Password</b> દાખલ કરો:</p>
+        
+        <div class="login-responsive-container">
+            <input type="text" id="inputSerialKey" class="login-input-key" placeholder="Serial Key (e.g. XYZ-6809479BE74C)">
+            <input type="text" id="inputDeviceName" class="login-input-name" placeholder="Device Name (e.g. My Water Tank)">
+            <input type="password" id="inputDevicePassword" class="login-input-pass" placeholder="Password ">
+            
+            <div class="login-btn-row">
+                <button onclick="loginWithSerial()" style="background-color: var(--green);">Login Device</button>
+                <button onclick="logoutSerial()" style="background-color: var(--red);">Logout</button>
+            </div>
+        </div>  
+        
+        <div id="authStatusMsg" style="margin-top: 14px; font-weight: bold; font-size: 1rem;">   
             <span style="color: var(--orange);">⚠️ Serial Number દાખલ કરો જેથી ડેટા લોડ થાય.</span>
         </div>
     </div>
