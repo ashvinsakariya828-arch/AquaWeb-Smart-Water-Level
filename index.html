@@ -796,83 +796,40 @@
         }
         function setVCBypass() { fetch('/setVCBypass').then(updateStatus); }
 
-        // ૧. ક્લાઉડ મોડ ચેન્જ (AUTO / MANUAL)
-        function setMode(mode) {
+         // Control Panel ના બધા બટનો માટે ક્લાઉડ કમાન્ડ ફંક્શન્સ (ડુપ્લિકેટ દૂર કર્યા)
+        function setVCBypass() { 
             if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                 method: 'PUT',
-                body: JSON.stringify({ set_mode: mode })
-            }).then(() => alert("Mode કમાન્ડ મોકલાઈ ગઈ! થોડી સેકન્ડમાં અપડેટ થશે."));
+                body: JSON.stringify({ set_vcbypass: true })
+            }).then(() => alert("VC Bypass કમાન્ડ મોકલાઈ ગઈ!"));
         }
 
-        // ૨. ક્લાઉડ પંપ કંટ્રોલ (PUMP ON / PUMP OFF)
-        function controlRelay(state) {
+        function setAutoVC() { 
             if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                 method: 'PUT',
-                body: JSON.stringify({ set_pump: state })
-            }).then(() => alert("Pump " + (state ? "ON" : "OFF") + " કમાન્ડ મોકલાઈ ગઈ!"));
+                body: JSON.stringify({ set_autovc: 1 })
+            }).then(() => alert("Auto VC કમાન્ડ મોકલાઈ ગઈ!"));
         }
 
-        // ૩. General Settings Firebase માં સેવ કરવા
-        async function saveGeneralCloud(e) {
-            e.preventDefault();
+        function setSensorType() { 
             if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
-            const p = parseFloat(document.getElementById('price').value) || 1.0;
-            const u = parseFloat(document.getElementById('uc').value) || 0.5;
-            const o = parseFloat(document.getElementById('oc').value) || 10.0;
-            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                method: 'PATCH',
-                body: JSON.stringify({ price: p, uc: u, oc: o, has_update: true })
-            });
-            alert("General Settings Firebase પર સેવ થઈ ગયા! ESP32 તેને Flash Memory માં સ્ટોર કરશે.");
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ set_sensortype: true })
+            }).then(() => alert("Sensor Type બદલવાની કમાન્ડ મોકલાઈ ગઈ!"));
         }
 
-        // ૪. Advanced Calibration Firebase માં સેવ કરવા
-        async function saveCalibrationCloud(e) {
-            e.preventDefault();
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
-            const ov = parseFloat(document.getElementById('ov').value) || 280;
-            const uv = parseFloat(document.getElementById('uv').value) || 180;
-            const vcal = parseFloat(document.getElementById('vcal').value) || 397.0;
-            const ccal = parseFloat(document.getElementById('ccal').value) || 10.60;
-            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                method: 'PATCH',
-                body: JSON.stringify({ ov: ov, uv: uv, vcal: vcal, ccal: ccal, has_update: true })
-            });
-            alert("Calibration Settings સેવ થઈ ગયા! ESP32 માં કાયમી કેલિબ્રેટ થઈ જશે.");
-        }
-
-        // ૫. WiFi Settings Firebase માં મોકલવા
-        async function saveWifiCloud(e) {
-            e.preventDefault();
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
-            const s = document.getElementById('wifi_ssid_input').value;
-            const p = document.getElementById('wifi_pass_input').value;
-            if (confirm("નવા WiFi સાથે કનેક્ટ કરવું છે? ESP32 Restart થશે.")) {
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ new_ssid: s, new_pass: p, has_update: true })
-                });
-                alert("WiFi મોકલાઈ ગયું! ESP32 થોડીવારમાં Restart થશે.");
+        function restartSystem() { 
+            if(confirm("શું તમે ખરેખર સિસ્ટમ Restart કરવા માંગો છો?")) {
+                if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ restart: true })
+                }).then(() => alert("Restart કમાન્ડ મોકલાઈ ગઈ! ESP32 થોડીવારમાં રીસ્ટાર્ટ થશે."));
             }
         }
-
-        // ૬. Relay/Pump Name (Alexa/Google Voice) સેવ કરવું
-        async function saveRelayName() {
-            let rName = document.getElementById('relayNameInput').value;
-            if (!rName) { alert("Please enter a name"); return; }
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
-            if (confirm("Device will restart to update name in Voice Assistants. Continue?")) {
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ r_name: rName, has_update: true })
-                });
-                alert("Relay Name Saved to Firebase! ESP32 will update and restart.");
-            }
-        }
-        function setAutoVC() { fetch('/setAutoVC').then(updateStatus); }
-        function restartSystem() { if(confirm("Restart System?")) fetch('/restart'); }
         function triggerQRReset() {
             if(confirm("Are you sure? This will CLEAR ALL WiFi & SETTINGS. Device will enter QR Setup Mode!")) {
                 fetch('/prov_reset').then(() => {
