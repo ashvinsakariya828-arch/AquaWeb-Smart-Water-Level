@@ -441,20 +441,30 @@
                 }
             }
             
-            function saveGeneralCloud(event) {
+            async function saveGeneralCloud(event) {
                 event.preventDefault();
                 if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
                 const price = parseFloat(document.getElementById('price').value);
                 const uc = parseFloat(document.getElementById('uc').value);
                 const oc = parseFloat(document.getElementById('oc').value);
 
-                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                // ૧. ESP32 Preferences માટે કમાન્ડ મોકલો
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
                     method: 'PATCH',
                     body: JSON.stringify({ price: price, uc: uc, oc: oc, has_update: true })
-                }).then(() => alert("General Settings Saved to Cloud! ESP32 Preferences will update."));
+                });
+
+                // ૨. મેઈન નોડમાં પણ તરત અપડેટ કરો જેથી રીફ્રેશમાં જૂની વેલ્યુ ન આવે!
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ unitPrice: price, uct: uc, oct: oc })
+                });
+
+                alert("✅ General Settings Saved Successfully!");
+                updateStatus();
             }
 
-            function saveCalibrationCloud(event) {
+            async function saveCalibrationCloud(event) {
                 event.preventDefault();
                 if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
                 const ov = parseFloat(document.getElementById('ov').value);
@@ -462,10 +472,20 @@
                 const vcal = parseFloat(document.getElementById('vcal').value);
                 const ccal = parseFloat(document.getElementById('ccal').value);
 
-                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                // ૧. ESP32 Preferences માટે કમાન્ડ મોકલો
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
                     method: 'PATCH',
                     body: JSON.stringify({ ov: ov, uv: uv, vcal: vcal, ccal: ccal, has_update: true })
-                }).then(() => alert("Calibration Settings Saved to Cloud! ESP32 Preferences will update."));
+                });
+
+                // ૨. મેઈન નોડમાં પણ તરત અપડેટ કરો જેથી રીફ્રેશમાં જૂની વેલ્યુ ન આવે!
+                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ ovt: ov, uvt: uv, vcal: vcal, ccal: ccal })
+                });
+
+                alert("✅ Calibration Settings Saved Successfully!");
+                updateStatus();
             }
 
             function saveRelayNameCloud() {
@@ -977,14 +997,6 @@
             }
         }
 
-        function openUptimeReset() {
-            document.getElementById('warranty-overlay').style.display = 'flex';
-            document.getElementById('uptimePasswordInput').value = '';
-            document.getElementById('uptimePasswordCard').style.display = 'block';
-            document.getElementById('passwordCard').style.display = 'none';
-            document.getElementById('mainCard').style.display = 'none';
-        }
-      
         document.addEventListener('DOMContentLoaded', () => { 
             // જો કસ્ટમર ડાયરેક્ટ લિંકથી આવે (દા.ત. site.github.io/?id=XYZ-A1B2C3D4E5F6)
             const urlParams = new URLSearchParams(window.location.search);
@@ -999,41 +1011,16 @@
                 refreshIntervalId = setInterval(updateStatus, 2500);
                 updateStatus(true);
             } else {
-                // Serial ન હોય તો પણ આખું પેજ દેખાશે, માત્ર ડેટા ખાલી (--) રહેશે
                 resetPlaceholders();
             }
             document.getElementById('autoRefreshCheckbox').checked = true;
-        });
-
-        function displayWarrantyOnMainPage() {
-            const displayArea = document.getElementById('warranty-display-area');
-            if (warrantyData.hidden || !warrantyData.pdate) {
-                displayArea.innerHTML = '';
-                displayArea.style.display = 'none';
-                return;
-            }
-            displayArea.style.display = 'block';
-            const ed = new Date(warrantyData.edate);
-            let daysLeft = Math.ceil((ed - new Date()) / (1000 * 60 * 60 * 24));
-            if (daysLeft < 0) daysLeft = 0;
-            let html = `<div class="w-card-header"><h4>${warrantyData.type} Details</h4></div>
-               <div class="w-card-body">
-                    <div class="info-row"><span class="info-label">Purchase Date:</span><span class="info-value">${new Date(warrantyData.pdate).toDateString()}</span></div>
-                    <div class="info-row"><span class="info-label">Expiry Date:</span><span class="info-value">${ed.toDateString()}</span></div>
-                    <div class="info-row"><span class="info-label">Days Left:</span><span class="info-value ${daysLeft <= 0 ? 'expired-text' : ''}">${daysLeft}</span></div>
-                </div>`;
-            if (daysLeft <= 0) {
-                html += `<div class="w-card-footer"><p class="expired-banner">${warrantyData.type} Expired</p></div>`;
-            }
-            displayArea.innerHTML = html;
-        }
-
+        });  
+        
         function openWarranty() {
             document.getElementById('warranty-overlay').style.display = 'flex';
             document.getElementById('passwordInput').value = '';
             document.getElementById('passwordCard').style.display = 'block';
             document.getElementById('mainCard').style.display = 'none';
-            document.getElementById('uptimePasswordCard').style.display = 'none';
         }
 
         function closeOverlays() {
