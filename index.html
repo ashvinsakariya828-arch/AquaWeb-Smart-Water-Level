@@ -367,8 +367,8 @@
                 <button onclick="triggerQRReset()" style="background-color: #8e44ad; margin-top: 10px; font-weight: bold;">QR Code Generator (WiFi Reset)</button>
                 <button onclick="openWarranty()" style="background-color: var(--dark-blue);">Warranty</button>
                 <div id="warranty-display-area" class="warranty-3d-card-on-main"></div>
-            </div>
-             <div class="card">
+            </div>  
+               <div class="card">
                 <h2 class="card-title">Protection Status</h2>
                 <div id="ovItem" class="protection-item">
                     <span class="status-label"><span class="indicator low" id="ovLed"></span>Over Voltage</span>
@@ -397,7 +397,7 @@
                 </form>
             </div>
             <div class="card">
-            <h2 class="card-title">General Settings</h2>
+            <h2 class="card-title">General Settings</h2>  
             <form onsubmit="saveGeneralCloud(event)">
                 <div class="form-group"><label>Unit Price (Rs./kWh):</label><input type="number" step="0.01" name="price" id="price"></div>
                 <div class="form-group"><label>Under Current (A):</label><input type="number" step="0.1" name="uc" id="uc"></div>
@@ -407,7 +407,7 @@
                 <div class="form-group">
                     <label>Relay/Pump Name (Alexa/Google Voice):</label> 
                     <input type="text" id="relayNameInput" placeholder="Enter Name (Default: Pump)">
-                    <button type="button" class="btn" onclick="saveRelayName()" style="background-color: #6f42c1; margin-top: 5px;">Update Name & Restart</button>
+                    <button type="button" class="btn" onclick="saveRelayNameCloud()" style="background-color: #6f42c1; margin-top: 5px;">Update Name & Restart</button>
                 </div>
             </form>
             <hr>
@@ -439,6 +439,56 @@
                 } else { 
                     alert('Incorrect Password!'); 
                 }
+            }
+            
+            function saveGeneralCloud(event) {
+                event.preventDefault();
+                if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
+                const price = parseFloat(document.getElementById('price').value);
+                const uc = parseFloat(document.getElementById('uc').value);
+                const oc = parseFloat(document.getElementById('oc').value);
+
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ price: price, uc: uc, oc: oc, has_update: true })
+                }).then(() => alert("General Settings Saved to Cloud! ESP32 Preferences will update."));
+            }
+
+            function saveCalibrationCloud(event) {
+                event.preventDefault();
+                if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
+                const ov = parseFloat(document.getElementById('ov').value);
+                const uv = parseFloat(document.getElementById('uv').value);
+                const vcal = parseFloat(document.getElementById('vcal').value);
+                const ccal = parseFloat(document.getElementById('ccal').value);
+
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ ov: ov, uv: uv, vcal: vcal, ccal: ccal, has_update: true })
+                }).then(() => alert("Calibration Settings Saved to Cloud! ESP32 Preferences will update."));
+            }
+
+            function saveRelayNameCloud() {
+                if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
+                const rName = document.getElementById('relayNameInput').value;
+                if (!rName) { alert("कृपया નામ દાખલ કરો!"); return; }
+
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ r_name: rName, has_update: true })
+                }).then(() => alert("Relay Name Sent to Cloud!"));
+            }
+
+            function saveWifiCloud(event) {
+                event.preventDefault();
+                if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
+                const ssid = document.getElementById('wifi_ssid_input').value;
+                const pass = document.getElementById('wifi_pass_input').value;
+
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ new_ssid: ssid, new_pass: pass, has_update: true })
+                }).then(() => alert("WiFi Credentials Sent to Cloud! Device will restart."));
             }
         </script>
         </main>
@@ -726,10 +776,11 @@
                 document.getElementById('manualBtn').style.backgroundColor = !data.autoMode ? 'var(--primary-blue)' : 'var(--dark-gray)';
                 document.getElementById('vcBypassBtn').style.backgroundColor = data.vcBypassMode ? 'var(--orange)' : 'var(--dark-gray)';
                 document.getElementById('autoVCBtn').style.backgroundColor = data.autoVCMode ? 'var(--green)' : 'var(--dark-gray)';
-                const sensorBtn = document.getElementById('sensorTypeBtn');
+                const sensorBtn = document.getElementById('sensorTypeBtn');  
                 sensorBtn.textContent = data.useFloatSwitch ? 'Sensor: Float Switch' : 'Sensor: Wire Sensor';
-                sensorBtn.style.backgroundColor = data.useFloatSwitch ? 'var(--orange)' : 'var(--dark-gray)';  
-                 // જો યુઝર ઇનપુટ બૉક્સમાં ટાઇપ કરતો હશે તો બેકગ્રાઉન્ડ ડેટા તેને ઓવરરાઈટ નહીં કરે
+                sensorBtn.style.backgroundColor = data.useFloatSwitch ? 'var(--orange)' : 'var(--dark-gray)';
+                
+                // જો યુઝર ઇનપુટ બૉક્સમાં ટાઇપ કરતો હોય તો બેકગ્રાઉન્ડ ડેટા તેને ઓવરરાઈટ નહીં કરે
                 if (document.activeElement !== document.getElementById('price') && data.unitPrice !== undefined) {
                     document.getElementById('price').value = data.unitPrice;
                 }
@@ -762,24 +813,45 @@
                 displayWarrantyOnMainPage();
             });
         }
-        function resetEnergyCost() { if(confirm("Are you sure?")) { fetch('/resetenergy').then(updateStatus); } }
+
+        function resetEnergyCost() { 
+            if(confirm("Are you sure?")) { 
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ reset_energy: true, has_update: true })
+                }).then(() => alert("Energy Reset Command Sent!")); 
+            } 
+        }
         function updateProtectionValue(id, val, trig) { const el = document.getElementById(id); el.textContent = val; el.classList.toggle('triggered', trig); }
         function updateProtectionIndicator(ledId, itemId, isActive) { document.getElementById(ledId).className = `indicator ${isActive ? 'high' : 'low'}`; document.getElementById(itemId).classList.toggle('protection-active', isActive); }
         function checkProtectionAlerts(data) { const isProt = data.protectionMessage.includes('FAULT'); if (isProt && lastAlertState !== data.protectionMessage) { document.getElementById('alertMessage').textContent = data.protectionMessage; document.getElementById('fullPageAlert').style.display = 'flex'; } lastAlertState = isProt ? data.protectionMessage : null; }
-        function toggleAutoRefresh() { const chk = document.getElementById('autoRefreshCheckbox'); if (chk.checked) { refreshIntervalId = setInterval(updateStatus, 2000); } else { clearInterval(refreshIntervalId); } localStorage.setItem('autoRefresh', chk.checked); }
-        function setSensorType() { fetch('/setSensorType').then(updateStatus); }  
-        function setVCBypass() { fetch('/setVCBypass').then(updateStatus); }
-
-        // ૧. ક્લાઉડ મોડ ચેન્જ (AUTO / MANUAL)
+        function toggleAutoRefresh() { const chk = document.getElementById('autoRefreshCheckbox'); if (chk.checked) { refreshIntervalId = setInterval(updateStatus, 2500); } else { clearInterval(refreshIntervalId); } localStorage.setItem('autoRefresh', chk.checked); }
+        
+        function setSensorType() { 
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                body: JSON.stringify({ toggle_sensor: true, has_update: true })
+            }).then(() => alert("Sensor Type Toggle Sent!"));
+        }  
+        function setVCBypass() { 
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                body: JSON.stringify({ toggle_vcbypass: true, has_update: true })
+            }).then(() => alert("VC Bypass Command Sent!"));
+        }
+        function setAutoVC() { 
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                body: JSON.stringify({ toggle_autovc: true, has_update: true })
+            }).then(() => alert("Auto VC Toggle Sent!"));
+        }
         function setMode(mode) {
             if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
                 method: 'PUT',
                 body: JSON.stringify({ set_mode: mode })
-            }).then(() => alert("Mode કમાન્ડ મોકલાઈ ગઈ! થોડી સેકન્ડમાં અપડેટ થશે."));
+            }).then(() => alert("Mode કમાન્ડ મોકલાઈ ગઈ!"));
         }
-
-        // ૨. ક્લાઉડ પંપ કંટ્રોલ (PUMP ON / PUMP OFF)
         function controlRelay(state) {
             if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
             fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
@@ -787,71 +859,20 @@
                 body: JSON.stringify({ set_pump: state })
             }).then(() => alert("Pump " + (state ? "ON" : "OFF") + " કમાન્ડ મોકલાઈ ગઈ!"));
         }
-
-        // ૩. General Settings Firebase માં સેવ કરવા
-        async function saveGeneralCloud(e) {
-            e.preventDefault();
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
-            const p = parseFloat(document.getElementById('price').value) || 1.0;
-            const u = parseFloat(document.getElementById('uc').value) || 0.5;
-            const o = parseFloat(document.getElementById('oc').value) || 10.0;
-            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                method: 'PATCH',
-                body: JSON.stringify({ price: p, uc: u, oc: o, has_update: true })
-            });
-            alert("General Settings Firebase પર સેવ થઈ ગયા! ESP32 તેને Flash Memory માં સ્ટોર કરશે.");
+        function restartSystem() { 
+            if(confirm("Restart System?")) {
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ restart: 1 })
+                }).then(() => alert("Restart Command Sent!"));
+            } 
         }
-
-        // ૪. Advanced Calibration Firebase માં સેવ કરવા
-        async function saveCalibrationCloud(e) {
-            e.preventDefault();
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
-            const ov = parseFloat(document.getElementById('ov').value) || 280;
-            const uv = parseFloat(document.getElementById('uv').value) || 180;
-            const vcal = parseFloat(document.getElementById('vcal').value) || 397.0;
-            const ccal = parseFloat(document.getElementById('ccal').value) || 10.60;
-            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                method: 'PATCH',
-                body: JSON.stringify({ ov: ov, uv: uv, vcal: vcal, ccal: ccal, has_update: true })
-            });
-            alert("Calibration Settings સેવ થઈ ગયા! ESP32 માં કાયમી કેલિબ્રેટ થઈ જશે.");
-        }
-
-        // ૫. WiFi Settings Firebase માં મોકલવા
-        async function saveWifiCloud(e) {
-            e.preventDefault();
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
-            const s = document.getElementById('wifi_ssid_input').value;
-            const p = document.getElementById('wifi_pass_input').value;
-            if (confirm("નવા WiFi સાથે કનેક્ટ કરવું છે? ESP32 Restart થશે.")) {
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ new_ssid: s, new_pass: p, has_update: true })
-                });
-                alert("WiFi મોકલાઈ ગયું! ESP32 થોડીવારમાં Restart થશે.");
-            }
-        }
-
-        // ૬. Relay/Pump Name (Alexa/Google Voice) સેવ કરવું
-        async function saveRelayName() {
-            let rName = document.getElementById('relayNameInput').value;
-            if (!rName) { alert("Please enter a name"); return; }
-            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
-            if (confirm("Device will restart to update name in Voice Assistants. Continue?")) {
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ r_name: rName, has_update: true })
-                });
-                alert("Relay Name Saved to Firebase! ESP32 will update and restart.");
-            }
-        }
-        function setAutoVC() { fetch('/setAutoVC').then(updateStatus); }
-        function restartSystem() { if(confirm("Restart System?")) fetch('/restart'); }
         function triggerQRReset() {
-            if(confirm("Are you sure? This will CLEAR ALL WiFi & SETTINGS. Device will enter QR Setup Mode!")) {
-                fetch('/prov_reset').then(() => {
-                    alert("System Resetting... Please wait 10 seconds and scan QR code in RainMaker App.");
-                });
+            if(confirm("Are you sure? This will CLEAR ALL WiFi & SETTINGS.")) {
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ prov_reset: 1 })
+                }).then(() => alert("QR Reset Command Sent!"));
             }
         }
         function openUptimeReset() {
