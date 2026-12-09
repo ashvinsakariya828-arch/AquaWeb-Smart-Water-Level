@@ -337,6 +337,38 @@
         </div>
     </div>
 
+     <!-- 📋 Saved Devices & Live IP Card (Image મુજબનું ટેબલ) -->
+    <div class="card" style="margin-bottom: 25px; background: #071322; border: 2px solid #00bcd4; box-shadow: 0 4px 18px rgba(0, 188, 212, 0.3); border-radius: 12px; padding: 18px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <h3 style="margin: 0; color: #ffc107; font-size: 1.25rem; display: flex; align-items: center; gap: 8px;">
+                📋 Saved Devices & Live IP:
+            </h3>
+            <span style="color: #90caf9; font-size: 0.85rem;">(કુલ સેવ ડિવાઇસ: <span id="savedDevicesCount">0</span>)</span>
+        </div>
+
+        <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+            <table style="width: 100%; min-width: 680px; border-collapse: collapse; text-align: left; font-size: 0.95rem;">
+                <thead>
+                    <tr style="border-bottom: 1.5px solid rgba(0, 229, 255, 0.4); color: #00e5ff;">
+                        <th style="padding: 10px 12px;">Device Name</th>
+                        <th style="padding: 10px 12px;">Serial Number</th>
+                        <th style="padding: 10px 12px;">Device (Wi-Fi)</th>
+                        <th style="padding: 10px 12px;">Motor Status</th>
+                        <th style="padding: 10px 12px;">Live IP</th>
+                        <th style="padding: 10px 12px; text-align: center;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="savedDevicesTableBody">
+                    <tr>
+                        <td colspan="6" style="padding: 20px; text-align: center; color: #8096ab;">
+                            હજુ સુધી કોઈ ડિવાઇસ સેવ નથી. ઉપર Serial Key દાખલ કરી Login કરો.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- Main Content (આખું પેજ હંમેશા ઓપન રહેશે) -->
     <main class="content">
             <div class="card">
@@ -683,6 +715,115 @@
         let activeDevicePass = localStorage.getItem("shakti_device_pass") || "";
 
          let activeDeviceName = localStorage.getItem("shakti_device_name") || "";
+          // સેવ કરેલા ડિવાઇસીસનું લિસ્ટ
+        let savedDevices = JSON.parse(localStorage.getItem("shakti_saved_devices") || "[]");
+        // જૂની સેવ કી હોય અને લિસ્ટ ખાલી હોય તો પહેલું ડિવાઇસ આપમેળે લિસ્ટમાં ઉમેરો
+        if (savedDevices.length === 0 && activeSerialKey) {
+            savedDevices.push({
+                serial: activeSerialKey,
+                name: activeDeviceName || "My Water Tank",
+                pass: activeDevicePass || "1234"
+            });
+            localStorage.setItem("shakti_saved_devices", JSON.stringify(savedDevices));
+        }
+
+        // ટેબલ રેન્ડર કરવાનું ફંક્શન
+        function renderSavedDevicesTable(liveStatusMap = {}) {
+            const tbody = document.getElementById('savedDevicesTableBody');
+            const countEl = document.getElementById('savedDevicesCount');
+            if (countEl) countEl.textContent = savedDevices.length;
+            if (!tbody) return;
+
+            if (savedDevices.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #8096ab;">કોઈ ડિવાઇસ સેવ નથી. ઉપર Serial Number નાખીને Login કરો.</td></tr>`;
+                return;
+            }
+
+            let html = "";
+            savedDevices.forEach((dev) => {
+                const isActive = (dev.serial === activeSerialKey);
+                const info = liveStatusMap[dev.serial] || {};
+                
+                // સાચું ઓનલાઇન / ઓફલાઇન લોજિક
+                const isOnline = (info.online === true);
+                const wifiBadge = isOnline 
+                    ? `<span style="color: #00e676; font-weight: bold; display: inline-flex; align-items: center; gap: 6px;">🟢 ONLINE</span>`
+                    : `<span style="color: #ff1744; font-weight: bold; display: inline-flex; align-items: center; gap: 6px;">🔴 OFFLINE</span>`;
+                // મોટર સ્ટેટસ
+                let motorBadge = `<span style="color: #64748b;">--</span>`;
+                if (isOnline && info.motor !== undefined) {
+                    motorBadge = info.motor 
+                        ? `<span style="color: #00e676; font-weight: bold;">🟢 RUNNING</span>`
+                        : `<span style="color: #ff1744; font-weight: bold;">🔴 STOPPED</span>`;
+                }
+
+                // લાઈવ IP લિંક (ક્લિક કરતાં લોકલ ESP32 ખૂલશે)
+                let ipDisplay = `<span style="color: #64748b;">--</span>`;
+                if (isOnline && info.ip && info.ip !== "Disconnected" && info.ip !== "0.0.0.0") {
+                    ipDisplay = `<a href="http://${info.ip}" target="_blank" style="color: #38bdf8; text-decoration: underline; font-family: monospace; font-weight: bold;">🔗 ${info.ip}</a>`;
+                }
+
+                // એક્ટિવ ડિવાઇસ હોય તો સ્ટાર અને હાઇલાઇટ આપો
+                const displayName = isActive ? `${dev.name || 'Device'} <span style="color:#ffc107;">★</span>` : (dev.name || 'Device');
+                const rowBg = isActive ? "background: rgba(0, 188, 212, 0.08);" : "";
+
+                html += `
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.06); ${rowBg}">
+                    <td style="padding: 12px; font-weight: bold; color: ${isActive ? '#00e676' : '#ffffff'}; font-size: 1rem;">
+                        ${displayName}
+                    </td>
+                    <td style="padding: 12px; font-family: monospace; font-weight: bold; color: #ffb74d;">
+                        ${dev.serial}
+                    </td>
+                    <td style="padding: 12px;">${wifiBadge}</td>
+                    <td style="padding: 12px;">${motorBadge}</td>
+                    <td style="padding: 12px;">${ipDisplay}</td>
+                    <td style="padding: 12px; text-align: center;">
+                        <button onclick="viewSavedDevice('${dev.serial}')" style="width: auto; padding: 6px 14px; margin: 0 4px; background: #00bcd4; color: #000; font-weight: bold; font-size: 0.85rem; border-radius: 6px; cursor: pointer; border: none;">⚡ View</button>
+                        <button onclick="deleteSavedDevice('${dev.serial}')" style="width: auto; padding: 6px 10px; margin: 0 4px; background: #d32f2f; color: #fff; font-size: 0.85rem; border-radius: 6px; cursor: pointer; border: none;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        // સેવ કરેલું ડિવાઇસ View કરવું (ડાયરેક્ટ સ્વિચિંગ)
+        function viewSavedDevice(serial) {
+            const found = savedDevices.find(d => d.serial === serial);
+            if (!found) return;
+
+            activeSerialKey = found.serial;
+            activeDeviceName = found.name;
+            activeDevicePass = found.pass || "1234";
+
+            localStorage.setItem("shakti_customer_serial", activeSerialKey);
+            localStorage.setItem("shakti_device_name", activeDeviceName);
+            localStorage.setItem("shakti_device_pass", activeDevicePass);
+
+            document.getElementById('inputSerialKey').value = activeSerialKey;
+            document.getElementById('inputDeviceName').value = activeDeviceName;
+            document.getElementById('inputDevicePassword').value = activeDevicePass;
+
+            if (refreshIntervalId) clearInterval(refreshIntervalId);
+            refreshIntervalId = setInterval(updateStatus, 2500);
+            updateStatus(true);
+        }
+
+        // ડિવાઇસ લિસ્ટમાંથી ડિલીટ કરવું
+        function deleteSavedDevice(serial) {
+            if (!confirm(`શું તમે '${serial}' ને સેવ લિસ્ટમાંથી કાઢી નાખવા માંગો છો?`)) return;
+
+            savedDevices = savedDevices.filter(d => d.serial !== serial);
+            localStorage.setItem("shakti_saved_devices", JSON.stringify(savedDevices));
+
+            // જો ડીલીટ થયેલું ડિવાઇસ જ અત્યારે ચાલુ હોય તો લોગઆઉટ કરો
+            if (activeSerialKey === serial) {
+                logoutSerial();
+            } else {
+                renderSavedDevicesTable();
+            }
+        }
 
         function resetPlaceholders() {
             if (document.getElementById('cloudSerial')) document.getElementById('cloudSerial').textContent = "Not Connected";
@@ -768,6 +909,19 @@
                 localStorage.setItem("shakti_device_name", activeDeviceName);
 
                 document.getElementById('inputDeviceName').value = activeDeviceName;
+                 // Saved Devices લિસ્ટમાં ઉમેરો અથવા નામ અપડેટ કરો
+                const existIdx = savedDevices.findIndex(d => d.serial === activeSerialKey);
+                if (existIdx >= 0) {
+                    savedDevices[existIdx].name = activeDeviceName;
+                    savedDevices[existIdx].pass = activeDevicePass;
+                } else {
+                    savedDevices.push({
+                        serial: activeSerialKey,
+                        name: activeDeviceName,
+                        pass: activeDevicePass
+                    });
+                }
+                localStorage.setItem("shakti_saved_devices", JSON.stringify(savedDevices));
 
                 // જો નામ બદલ્યું હોય તો Firebase અને ESP32 Flash Preferences માં અપડેટ મોકલો
                 if (inputName && inputName !== data.dev_name) {
@@ -1053,7 +1207,28 @@
                 }
                 document.getElementById('ipAddress').textContent = data.ipAddress;
                 document.body.style.backgroundImage = `linear-gradient(to top, var(--primary-blue) ${data.tankLevel}%, var(--light-blue) ${data.tankLevel}%)`;
-                checkProtectionAlerts(data);
+                checkProtectionAlerts(data);  
+                // ૧૫ સેકન્ડ ટાઈમઆઉટ આધારિત ૧૦૦% સાચું Online/Offline ચેકિંગ
+                let isDevOnline = false;
+                if (data.last_seen && typeof data.last_seen === 'number') {
+                    if (data.last_seen > 1000000000000) {
+                        // Firebase Server Timestamp: જો ૧૫ સેકન્ડની અંદર ડેટા આવ્યો હોય તો જ ONLINE
+                        isDevOnline = (Math.abs(Date.now() - data.last_seen) < 15000);
+                    } else {
+                        // જૂનો millis() ફોલબેક
+                        isDevOnline = (data.ipAddress && data.ipAddress !== "Disconnected" && data.ipAddress !== "0.0.0.0");
+                    }
+                } else {
+                    isDevOnline = (data.ipAddress && data.ipAddress !== "Disconnected" && data.ipAddress !== "0.0.0.0");
+                }
+
+                const currentStatusMap = {};
+                currentStatusMap[activeSerialKey] = {
+                    online: isDevOnline,
+                    motor: data.relayState,
+                    ip: isDevOnline ? data.ipAddress : "--"
+                };
+                renderSavedDevicesTable(currentStatusMap);
 
                 warrantyData.pdate = data.warranty_pdate;
                 warrantyData.edate = data.warranty_edate;
@@ -1417,6 +1592,7 @@
                 if (activeDevicePass) document.getElementById('inputDevicePassword').value = activeDevicePass;
                 refreshIntervalId = setInterval(updateStatus, 2500);
                 updateStatus(true);
+                renderSavedDevicesTable();
             } else {
                 resetPlaceholders();
             }
