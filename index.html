@@ -252,10 +252,11 @@
         <p style="margin: 0 0 15px 0; color: var(--dark-gray); font-size: 0.95rem;">તમારો લાઈવ ડેટા લોડ કરવા માટે <b>Serial Key</b> દાખલ કરો:</p>
         <div style="display: flex; gap: 10px; justify-content: center; max-width: 550px; margin: 0 auto; flex-wrap: wrap;">
             <input type="text" id="inputSerialKey" placeholder="Enter Serial Key (e.g. XYZ-A1B2C3D4E5F6)" style="flex: 1; min-width: 240px; font-weight: bold; font-family: monospace; text-transform: uppercase; text-align: center; font-size: 1.1rem; border: 2px solid #ced4da;">
-             <input type="password" id="inputDevicePassword" placeholder="Password " style="width: 180px; font-weight: bold; text-align: center; font-size: 1.05rem; border: 2px solid #ced4da; border-radius: 8px; padding: 10px;">
+             <input type="text" id="inputDeviceName" placeholder="Device/Location Name (e.g. Home Terrace)" style="flex: 1; min-width: 200px; font-weight: bold; text-align: center; font-size: 1.05rem; border: 2px solid #ced4da; border-radius: 8px; padding: 10px;">
+            <input type="password" id="inputDevicePassword" placeholder="Password (Default: 1234)" style="width: 170px; font-weight: bold; text-align: center; font-size: 1.05rem; border: 2px solid #ced4da; border-radius: 8px; padding: 10px;">
             <button onclick="loginWithSerial()" style="width: auto; padding: 10px 22px; margin-top: 0; background-color: var(--green); font-size: 1rem;">Login Device</button>
             <button onclick="logoutSerial()" style="width: auto; padding: 10px 16px; margin-top: 0; background-color: var(--red); font-size: 1rem;">Logout</button>
-        </div>  
+            </div>  
         <div id="authStatusMsg" style="margin-top: 12px; font-weight: bold; font-size: 1rem;">   
             <span style="color: var(--orange);">⚠️ Serial Number દાખલ કરો જેથી ડેટા લોડ થાય.</span>
         </div>
@@ -272,6 +273,10 @@
                    <div class="status-item" style="background: #eef5ff; padding: 8px 12px; border-radius: 8px; border: 1px dashed #007bff; margin-bottom: 12px;">
                         <span class="status-label" style="color: #0056b3;">🔑 Cloud Serial ID:</span>
                         <span class="status-value" id="cloudSerial" style="color: #007bff; font-family: monospace; font-size: 1.15rem; letter-spacing: 1px;">Loading...</span>
+                    </div>
+                      <div class="status-item" style="background: #f0fff4; padding: 8px 12px; border-radius: 8px; border: 1px dashed #28a745; margin-bottom: 12px;">
+                        <span class="status-label" style="color: #1e7e34;">📍 Device Location / Name:</span>
+                        <span class="status-value" id="cloudDeviceName" style="color: #28a745; font-weight: bold; font-size: 1.15rem;">--</span>
                     </div>
                     <div class="status-item"><span class="status-label">Mode:</span><span class="status-value" id="mode">--</span></div>
                     <div class="status-item"><span class="status-label">Pump:</span><span class="status-value" id="pumpStatus">--</span></div>
@@ -602,8 +607,11 @@
        
         let activeDevicePass = localStorage.getItem("shakti_device_pass") || "";
 
+         let activeDeviceName = localStorage.getItem("shakti_device_name") || "";
+
         function resetPlaceholders() {
             if (document.getElementById('cloudSerial')) document.getElementById('cloudSerial').textContent = "Not Connected";
+            if (document.getElementById('cloudDeviceName')) document.getElementById('cloudDeviceName').textContent = "--";
             document.getElementById('mode').textContent = "--";
             document.getElementById('pumpStatus').textContent = "--";
             document.getElementById('waterLevel').textContent = "--%";
@@ -640,6 +648,7 @@
 
         async function loginWithSerial() {
             const inputVal = document.getElementById('inputSerialKey').value.trim().toUpperCase();
+            const inputName = document.getElementById('inputDeviceName').value.trim();
             const inputPass = document.getElementById('inputDevicePassword').value.trim();
 
             if (!inputVal) { alert("કૃપા કરીને Serial Number દાખલ કરો!"); return; }
@@ -667,13 +676,39 @@
                     return;
                 }
 
-                // સાચો પાસવર્ડ હોય તો જ લોગિન સફળ થશે
                 activeSerialKey = inputVal;
                 activeDevicePass = inputPass;
+
+                // જો નવું નામ નાખ્યું હોય તો તે Firebase અને ESP32 Flash માં સેવ થશે
+                let finalName = inputName;
+                if (!finalName && data.dev_name) {
+                    finalName = data.dev_name;
+                } else if (!finalName) {
+                    finalName = "My Water Tank";
+                }
+
+                activeDeviceName = finalName;
                 localStorage.setItem("shakti_customer_serial", activeSerialKey);
                 localStorage.setItem("shakti_device_pass", activeDevicePass);
+                localStorage.setItem("shakti_device_name", activeDeviceName);
 
-                alert("✅ Login Successful! ડિવાઇસ કનેક્ટ થઈ ગયું છે.");
+                document.getElementById('inputDeviceName').value = activeDeviceName;
+
+                // જો નામ બદલ્યું હોય તો Firebase અને ESP32 Flash Preferences માં અપડેટ મોકલો
+                if (inputName && inputName !== data.dev_name) {
+                    await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ dev_name: finalName })
+                    });
+                    await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ dev_name: finalName, has_update: true })
+                    });
+                }
+
+                alert("✅ Login Successful! ડિવાઇસ લિંક થઈ ગયું છે.");
 
                 if (refreshIntervalId) clearInterval(refreshIntervalId);
                 refreshIntervalId = setInterval(updateStatus, 2500);
@@ -686,16 +721,23 @@
         }
 
         function logoutSerial() {
+            // બધો જ ડેટા (Serial Key, Name અને Password) Delete / Clear કરવો
             localStorage.removeItem("shakti_customer_serial");
             localStorage.removeItem("shakti_device_pass");
+            localStorage.removeItem("shakti_device_name");
+
             activeSerialKey = "";
             activeDevicePass = "";
+            activeDeviceName = "";
+
             document.getElementById('inputSerialKey').value = "";
+            document.getElementById('inputDeviceName').value = "";
             document.getElementById('inputDevicePassword').value = "";
-            document.getElementById('authStatusMsg').innerHTML = `<span style="color:var(--orange);">⚠️ Serial Number અને Password દાખલ કરો.</span>`;
+            document.getElementById('authStatusMsg').innerHTML = `<span style="color:var(--orange);">⚠️ Serial Number દાખલ કરો જેથી ડેટા લોડ થાય.</span>`;
+            
             resetPlaceholders();
             if (refreshIntervalId) clearInterval(refreshIntervalId);
-            alert("Logged Out Successfully!");
+            alert("Serial Key & Device Name Cleared / Deleted!");
         }
 
         async function changeDevicePasswordCloud() {
@@ -781,6 +823,12 @@
 
                 if (document.getElementById('cloudSerial')) {
                     document.getElementById('cloudSerial').textContent = data.serial || activeSerialKey;
+                }  
+                 if (document.getElementById('cloudDeviceName')) {
+                    document.getElementById('cloudDeviceName').textContent = data.dev_name || activeDeviceName || "My Water Tank";
+                }
+                if (document.activeElement !== document.getElementById('inputDeviceName') && data.dev_name) {
+                    document.getElementById('inputDeviceName').value = data.dev_name;
                 }
                 document.getElementById('mode').textContent = data.autoMode ? 'Auto' : 'Manual';
                 document.getElementById('pumpStatus').textContent = data.relayState ? 'ON' : 'OFF';
@@ -1290,6 +1338,8 @@
 
             if (activeSerialKey) {
                 document.getElementById('inputSerialKey').value = activeSerialKey;
+                if (activeDeviceName) document.getElementById('inputDeviceName').value = activeDeviceName;
+                if (activeDevicePass) document.getElementById('inputDevicePassword').value = activeDevicePass;
                 refreshIntervalId = setInterval(updateStatus, 2500);
                 updateStatus(true);
             } else {
