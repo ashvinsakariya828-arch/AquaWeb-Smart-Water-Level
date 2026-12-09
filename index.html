@@ -728,14 +728,29 @@
                 document.getElementById('autoVCBtn').style.backgroundColor = data.autoVCMode ? 'var(--green)' : 'var(--dark-gray)';
                 const sensorBtn = document.getElementById('sensorTypeBtn');
                 sensorBtn.textContent = data.useFloatSwitch ? 'Sensor: Float Switch' : 'Sensor: Wire Sensor';
-                sensorBtn.style.backgroundColor = data.useFloatSwitch ? 'var(--orange)' : 'var(--dark-gray)';
-                document.getElementById('price').value = data.unitPrice;
-                document.getElementById('ov').value = data.ovt;
-                document.getElementById('uv').value = data.uvt;
-                document.getElementById('oc').value = data.oct;
-                document.getElementById('uc').value = data.uct;
-                document.getElementById('vcal').value = data.vcal;
-                document.getElementById('ccal').value = data.ccal;
+                sensorBtn.style.backgroundColor = data.useFloatSwitch ? 'var(--orange)' : 'var(--dark-gray)';  
+                 // જો યુઝર ઇનપુટ બૉક્સમાં ટાઇપ કરતો હશે તો બેકગ્રાઉન્ડ ડેટા તેને ઓવરરાઈટ નહીં કરે
+                if (document.activeElement !== document.getElementById('price') && data.unitPrice !== undefined) {
+                    document.getElementById('price').value = data.unitPrice;
+                }
+                if (document.activeElement !== document.getElementById('ov') && data.ovt !== undefined) {
+                    document.getElementById('ov').value = data.ovt;
+                }
+                if (document.activeElement !== document.getElementById('uv') && data.uvt !== undefined) {
+                    document.getElementById('uv').value = data.uvt;
+                }
+                if (document.activeElement !== document.getElementById('oc') && data.oct !== undefined) {
+                    document.getElementById('oc').value = data.oct;
+                }
+                if (document.activeElement !== document.getElementById('uc') && data.uct !== undefined) {
+                    document.getElementById('uc').value = data.uct;
+                }
+                if (document.activeElement !== document.getElementById('vcal') && data.vcal !== undefined) {
+                    document.getElementById('vcal').value = data.vcal;
+                }
+                if (document.activeElement !== document.getElementById('ccal') && data.ccal !== undefined) {
+                    document.getElementById('ccal').value = data.ccal;
+                }
                 document.getElementById('ipAddress').textContent = data.ipAddress;
                 document.body.style.backgroundImage = `linear-gradient(to top, var(--primary-blue) ${data.tankLevel}%, var(--light-blue) ${data.tankLevel}%)`;
                 checkProtectionAlerts(data);
@@ -752,7 +767,33 @@
         function updateProtectionIndicator(ledId, itemId, isActive) { document.getElementById(ledId).className = `indicator ${isActive ? 'high' : 'low'}`; document.getElementById(itemId).classList.toggle('protection-active', isActive); }
         function checkProtectionAlerts(data) { const isProt = data.protectionMessage.includes('FAULT'); if (isProt && lastAlertState !== data.protectionMessage) { document.getElementById('alertMessage').textContent = data.protectionMessage; document.getElementById('fullPageAlert').style.display = 'flex'; } lastAlertState = isProt ? data.protectionMessage : null; }
         function toggleAutoRefresh() { const chk = document.getElementById('autoRefreshCheckbox'); if (chk.checked) { refreshIntervalId = setInterval(updateStatus, 2000); } else { clearInterval(refreshIntervalId); } localStorage.setItem('autoRefresh', chk.checked); }
-        function setSensorType() { fetch('/setSensorType').then(updateStatus); }  
+        function setSensorType() { fetch('/setSensorType').then(updateStatus); }   
+        function setSensorType() { 
+            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ set_sensortype: true })
+            }).then(() => alert("Sensor Type બદલવાની કમાન્ડ મોકલાઈ ગઈ!"));
+        }  
+
+        function setAutoVC() { 
+            if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
+            let newState = document.getElementById('autoVCBtn').style.backgroundColor.includes('rgb(40, 167, 69)') ? 0 : 1;
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                method: 'PUT',
+                body: JSON.stringify({ set_autovc: newState })
+            }).then(() => alert("Auto VC કમાન્ડ મોકલાઈ ગઈ!"));
+        }
+
+        function restartSystem() { 
+            if(confirm("શું તમે ખરેખર સિસ્ટમ Restart કરવા માંગો છો?")) {
+                if (!activeSerialKey) { alert("Serial Number દાખલ કરો!"); return; }
+                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_cmd.json`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ restart: true })
+                }).then(() => alert("Restart કમાન્ડ મોકલાઈ ગઈ! ESP32 થોડીવારમાં રીસ્ટાર્ટ થશે."));
+            }
+        }
         function setVCBypass() { fetch('/setVCBypass').then(updateStatus); }
 
         // ૧. ક્લાઉડ મોડ ચેન્જ (AUTO / MANUAL)
