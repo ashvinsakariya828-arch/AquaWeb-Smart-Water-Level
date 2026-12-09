@@ -884,7 +884,61 @@
             }
             displayArea.innerHTML = html;
         }
-       
+        function openWarranty() {
+            if (!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
+            document.getElementById('warranty-overlay').style.display = 'flex';
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('passwordCard').style.display = 'block';
+            document.getElementById('mainCard').style.display = 'none';
+            document.getElementById('uptimePasswordCard').style.display = 'none';
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('changePasswordCard').style.display = 'none';
+        }
+
+        function closeOverlays() {
+            document.getElementById('warranty-overlay').style.display = 'none';
+            currentPassword = null;
+        }
+
+        function showMainCard(data) {
+            document.getElementById('mainCard').style.display = 'block';
+            document.getElementById('toggleBtn').textContent = data.hidden ? 'Show on Main Page' : 'Hide from Main Page';
+            let html;
+            if (data.pdate) {
+                const pd = new Date(data.pdate);
+                const ed = new Date(data.edate);
+                let daysLeft = Math.ceil((ed - new Date()) / (1000 * 60 * 60 * 24));
+                if (daysLeft < 0) daysLeft = 0;
+                html = `<div class="card-header"><h3>${data.type} Details</h3></div>
+                    <div class="card-body">
+                        <div class="info-row"><span class="info-label">Purchase Date:</span><span class="info-value">${pd.toDateString()}</span></div>
+                        <div class="info-row"><span class="info-label">Expiry Date:</span><span class="info-value">${ed.toDateString()}</span></div>
+                        <div class="info-row"><span class="info-label">Days Left:</span><span class="info-value ${daysLeft <= 0 ? 'expired-text' : ''}">${daysLeft}</span></div>
+                    </div>
+                    ${daysLeft <= 0 ? `<div class="card-footer"><p class="expired-banner">${data.type} Expired</p></div>` : ''}`;
+            } else {
+                html = `<div class="card-header"><h3>No Warranty Data</h3></div><div class="card-body"><p style="text-align:center; color:#333;">Click 'Add/Edit Details' to set warranty information.</p></div>`;
+            }
+            document.getElementById("details").innerHTML = html;
+        }
+
+        function showAddEditForm() {
+            document.getElementById('mainCard').style.display = 'none';
+            document.getElementById('formCard').style.display = 'block';
+        }
+
+        function showChangePasswordForm(){
+            document.getElementById('mainCard').style.display = 'none';
+            document.getElementById('oldPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('changePasswordCard').style.display = 'block';
+        }
+
+        function cancelForm() {
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('changePasswordCard').style.display = 'none';
+            document.getElementById('mainCard').style.display = 'block';
+        }
         async function checkPassword() {
             if(!activeSerialKey) { alert("પહેલા Serial Number દાખલ કરો!"); return; }
             const password = document.getElementById("passwordInput").value;
