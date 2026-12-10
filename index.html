@@ -324,12 +324,13 @@
         <button onclick="document.getElementById('fullPageAlert').style.display = 'none';">Acknowledge</button>
     </div>
 
-     <!-- ⬅ BACK TO MAIN MENU બટન -->
-    <div style="margin-bottom: 15px; text-align: left;">
-        <button type="button" onclick="goToMainMenu()" style="display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; border-radius: 10px; font-weight: bold; font-size: 0.95rem; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4); cursor: pointer; border: none; width: auto; margin-top: 0;">
-            ⬅ BACK TO MAIN MENU
-        </button>
-    </div>
+     <div class="container">
+        <!-- ⬅ BACK TO MAIN MENU બટન -->
+        <div style="margin-bottom: 15px; text-align: left;">
+            <button type="button" onclick="goToMainMenu()" style="display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; border-radius: 10px; font-weight: bold; font-size: 0.95rem; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4); cursor: pointer; border: none; width: auto; margin-top: 0;">
+                ⬅ BACK TO MAIN MENU
+            </button>
+        </div>
 
         <header class="header">
         <!-- ઇમેજ મુજબનું Shubh Electronic Logo & Customer Care Box -->
@@ -686,24 +687,27 @@
     </div>
 
     <script>  
-      function unlockAdvanced() {
-                var pass = document.getElementById('advPass').value;
-                if(pass === '123456789') {
-                    document.getElementById('advancedSettings').style.display = 'block';
-                    document.getElementById('lockSection').style.display = 'none';
-                } else { 
-                    alert('Incorrect Password!'); 
-                }
+    
+       // ⬅ મેઈન ડેશબોર્ડમાં ૧૦૦% પાછા જવા માટેનું ફંક્શન
+        function goToMainMenu() {
+            if (document.referrer && document.referrer !== "" && !document.referrer.includes("AquaWeb-Smart-Water-Level")) {
+                window.location.href = document.referrer;
+            } else if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.close();
             }
-            function unlockAdvanced() {
-                var pass = document.getElementById('advPass').value;
-                if(pass === '123456789') {
-                    document.getElementById('advancedSettings').style.display = 'block';
-                    document.getElementById('lockSection').style.display = 'none';
-                } else { 
-                    alert('Incorrect Password!'); 
-                }
+        }
+
+        function unlockAdvanced() {
+            var pass = document.getElementById('advPass').value;
+            if(pass === '123456789') {
+                document.getElementById('advancedSettings').style.display = 'block';
+                document.getElementById('lockSection').style.display = 'none';
+            } else { 
+                alert('Incorrect Password!'); 
             }
+        }
             
             async function saveGeneralCloud(event) {
                 event.preventDefault();
