@@ -326,10 +326,11 @@
 
      <!-- ⬅ BACK TO MAIN MENU બટન -->
     <div style="margin-bottom: 15px; text-align: left;">
-        <a href="javascript:void(0);" onclick="window.close(); history.back();" style="display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 0.95rem; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4); cursor: pointer; border: none;">
+        <button type="button" onclick="goToMainMenu()" style="display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; border-radius: 10px; font-weight: bold; font-size: 0.95rem; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4); cursor: pointer; border: none; width: auto; margin-top: 0;">
             ⬅ BACK TO MAIN MENU
-        </a>
+        </button>
     </div>
+
         <header class="header">
         <!-- ઇમેજ મુજબનું Shubh Electronic Logo & Customer Care Box -->
             <div class="shubh-brand-box">
@@ -684,7 +685,16 @@
         </footer>
     </div>
 
-    <script>
+    <script>  
+      function unlockAdvanced() {
+                var pass = document.getElementById('advPass').value;
+                if(pass === '123456789') {
+                    document.getElementById('advancedSettings').style.display = 'block';
+                    document.getElementById('lockSection').style.display = 'none';
+                } else { 
+                    alert('Incorrect Password!'); 
+                }
+            }
             function unlockAdvanced() {
                 var pass = document.getElementById('advPass').value;
                 if(pass === '123456789') {
