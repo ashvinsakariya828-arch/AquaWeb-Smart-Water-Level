@@ -299,6 +299,39 @@
         .water-tank { width: 165px; height: 230px; border: 4px solid #475569; border-radius: 18px 18px 24px 24px; position: relative; background: rgba(10, 15, 30, 0.85); overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.85), 0 0 25px rgba(56, 189, 248, 0.35); }
         .tank-glass-glare { position: absolute; top: 0; left: 10px; width: 22px; height: 100%; background: linear-gradient(to right, rgba(255,255,255,0.22), rgba(255,255,255,0)); z-index: 5; pointer-events: none; }
         .water-fill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); transition: height 1s cubic-bezier(0.4, 0, 0.2, 1), background 1s ease; box-shadow: inset 0 6px 12px rgba(255,255,255,0.3); }
+        .tank-pipe-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .water-pipe {
+            width: 14px;
+            height: 25px;
+            background: linear-gradient(90deg, #cbd5e1, #64748b, #cbd5e1);
+            border-radius: 3px 3px 0 0;
+            margin-bottom: -2px;
+            z-index: 7;
+        }
+        .water-fall {
+            position: absolute;
+            top: 23px;
+            width: 6px;
+            height: 0px; 
+            background: linear-gradient(180deg, #38bdf8, #0284c7);
+            z-index: 6;
+            transition: height 0.3s ease;
+            box-shadow: 0 0 8px #38bdf8;
+            opacity: 0.9;
+        }
+        .water-fall.flowing {
+            height: 55px; 
+            animation: fallAnim 0.4s linear infinite;
+        }
+        @keyframes fallAnim {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 15px; }
+        }
         .wave { position: absolute; top: -12px; left: 0; width: 200%; height: 24px; background: radial-gradient(circle at 50% 100%, transparent 8px, #38bdf8 9px); background-size: 24px 24px; animation: waveMove 3s linear infinite; opacity: 0.85; }
         @keyframes waveMove { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
         .tank-markers { position: absolute; right: 8px; top: 0; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 0; font-size: 0.72rem; color: #94a3b8; font-weight: 800; z-index: 6; }
@@ -514,6 +547,10 @@
             <div class="card">
                 <h2 class="card-title">Live Water Level</h2>
                 <div class="tank-wrapper">
+                    <div class="tank-pipe-container">
+                        <div class="water-pipe"></div>
+                        <div class="water-fall" id="waterFallStream"></div>
+                
                     <div class="water-tank">
                         <div class="tank-glass-glare"></div>
                         <div class="tank-markers">
@@ -525,8 +562,10 @@
                         </div>
                         <div class="water-fill" id="waterLevelFill">
                             <div class="wave" id="waterWave"></div>
-                        </div>
+                       </div>
                     </div>
+                  </div>
+                </div>  
                     <div class="tank-percentage-badge" id="tankLevelText">0%</div>
                     <div class="tank-status-label" id="tankStatusText">Connecting LoRa...</div>
                 </div>
@@ -1236,6 +1275,14 @@
                 const fill = document.getElementById('waterLevelFill');
                 const lvlText = document.getElementById('tankLevelText');
                 const stText = document.getElementById('tankStatusText');
+                 const waterFall = document.getElementById('waterFallStream');
+                if (waterFall) {
+                    if (data.relayState === true && data.tankLevel < 100) {
+                        waterFall.classList.add('flowing');
+                    } else {
+                        waterFall.classList.remove('flowing');
+                    }
+                }
                 if (fill && lvlText) {
                     fill.style.height = data.tankLevel + '%';
                     lvlText.textContent = data.tankLevel + '%';
