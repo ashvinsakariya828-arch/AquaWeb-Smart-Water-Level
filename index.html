@@ -328,29 +328,28 @@
             height: 6px;
             background: linear-gradient(90deg, #64748b, #94a3b8, #475569);
             border-radius: 3px;
-        }
+        }   
         /* લાઈવ પાણીનો ધોધ (Water Stream) */
         .water-fall {
             position: absolute;
             top: 29px;
-            width: 10px;
+            width: 12px; /* ધારની સાઈઝ વધુ જાડી કરી */
             height: 0px; 
-            background: linear-gradient(180deg, rgba(56,189,248,0.95) 0%, rgba(2,132,199,0.9) 100%);
+            background: linear-gradient(90deg, rgba(255,255,255,0.4) 0%, rgba(56,189,248,0.95) 30%, rgba(255,255,255,0.9) 50%, rgba(2,132,199,0.95) 70%, rgba(255,255,255,0.5) 100%);
             z-index: 6;
-            transition: height 0.3s ease-in-out;
-            box-shadow: 0 0 12px rgba(56, 189, 248, 0.9), inset 0 0 4px rgba(255,255,255,0.8);
-            border-radius: 0 0 5px 5px;
+            transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.95), inset 0 0 6px rgba(255,255,255,0.9);
+            border-radius: 0 0 6px 6px;
             opacity: 0;
         }
-        /* જ્યારે મોટર ચાલુ થાય ત્યારે ધોધ ફૂલ સાઈઝમાં વહેશે */
         .water-fall.flowing {
-            height: 65px; 
             opacity: 1;
-            animation: fallAnim 0.35s linear infinite;
+            animation: diamondShine 0.25s linear infinite;
         }
-        @keyframes fallAnim {
-            0% { background-position: 0 0; }
-            100% { background-position: 0 20px; }
+        @keyframes diamondShine {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(1.4); }
+            100% { filter: brightness(1); }
         }
         .wave { position: absolute; top: -12px; left: 0; width: 200%; height: 24px; background: radial-gradient(circle at 50% 100%, transparent 8px, #38bdf8 9px); background-size: 24px 24px; animation: waveMove 3s linear infinite; opacity: 0.85; }
         @keyframes waveMove { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
@@ -1298,9 +1297,18 @@
                  const waterFall = document.getElementById('waterFallStream');
                 if (waterFall) {
                     if (data.relayState === true && data.tankLevel < 100) {
-                        waterFall.classList.add('flowing');
+                        waterFall.classList.add('flowing');  
+                    let tankPxHeight = 210; 
+                        let waterHeightPx = (data.tankLevel / 100) * tankPxHeight;
+                        let fallHeight = tankPxHeight - waterHeightPx + 15; 
+                        
+                        if (fallHeight < 15) fallHeight = 15; // નળથી પાણીની સપાટી સુધી ઓછામાં ઓછી ધાર
+                        if (fallHeight > 200) fallHeight = 200; // જો ખાલી હોય તો તળિયા સુધી
+                        
+                        waterFall.style.height = fallHeight + 'px';
                     } else {
                         waterFall.classList.remove('flowing');
+                        waterFall.style.height = '0px';
                     }
                 }
                 if (fill && lvlText) {
