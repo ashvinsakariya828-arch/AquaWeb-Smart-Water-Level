@@ -502,6 +502,8 @@
                     <div class="status-item"><span class="status-label">Current:</span><span class="status-value" id="current">-- A</span></div>
                     <div class="status-item"><span class="status-label">Energy:</span><span class="status-value" id="energy">-- kWh</span></div>
                     <div class="status-item"><span class="status-label">Cost:</span><span class="status-value" id="cost">-- Rs.</span></div>
+                    <div class="status-item"><span class="status-label">Temperature:</span><span class="status-value" id="webTemp">-- °C</span></div>
+                    <div class="status-item"><span class="status-label">Humidity:</span><span class="status-value" id="webHumidity">-- %</span></div>
                     <div class="status-item"><span class="status-label">Upper Sensor:</span><span class="status-value" id="upperSensor">--</span></div>
                     <div class="status-item"><span class="status-label">Lower Sensor:</span><span class="status-value" id="lowerSensor">--</span></div>
                 </div>
@@ -654,7 +656,7 @@
                     <input type="password" id="devOldPass" placeholder="Enter Current Password" style="margin-top: 6px;">
                     <input type="password" id="devNewPass" placeholder="Enter New Password (min 4 chars)" style="margin-top: 6px;">
                     <button type="button" class="btn" onclick="changeDevicePasswordCloud()" style="background-color: var(--primary-blue); margin-top: 8px;">Update Password Permanently</button>
-                </div>
+                </div>  
             </form>
             <hr>
             <div id="lockSection">
@@ -711,88 +713,88 @@
         }
             
             async function saveGeneralCloud(event) {
-                event.preventDefault();
-                if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
-                const price = parseFloat(document.getElementById('price').value);
-                const uc = parseFloat(document.getElementById('uc').value);
-                const oc = parseFloat(document.getElementById('oc').value);
+            event.preventDefault();
+            if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
+            const price = parseFloat(document.getElementById('price').value);
+            const uc = parseFloat(document.getElementById('uc').value);
+            const oc = parseFloat(document.getElementById('oc').value);
 
-                // ૧. મેઈન નોડમાં તરત જ અપડેટ કરો
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ unitPrice: price, uct: uc, oct: oc })
-                });
+            // ૧. મેઈન નોડમાં તરત જ અપડેટ કરો
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ unitPrice: price, uct: uc, oct: oc })
+            });
 
-                // ૨. ESP32 Flash Preferences માટે કમાન્ડ મોકલો
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ price: price, uc: uc, oc: oc, has_update: true })
-                });
+            // ૨. ESP32 Flash Preferences માટે કમાન્ડ મોકલો
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ price: price, uc: uc, oc: oc, has_update: true })
+            });
 
-                alert("✅ General Settings Saved to Flash & Cloud!");
-            }
+            alert("✅ General Settings Saved to Flash & Cloud!");
+        }
 
-            async function saveCalibrationCloud(event) {
-                event.preventDefault();
-                if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
-                const ov = parseFloat(document.getElementById('ov').value);
-                const uv = parseFloat(document.getElementById('uv').value);
-                const vcal = parseFloat(document.getElementById('vcal').value);
-                const ccal = parseFloat(document.getElementById('ccal').value);
+        async function saveCalibrationCloud(event) {
+            event.preventDefault();
+            if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
+            const ov = parseFloat(document.getElementById('ov').value);
+            const uv = parseFloat(document.getElementById('uv').value);
+            const vcal = parseFloat(document.getElementById('vcal').value);
+            const ccal = parseFloat(document.getElementById('ccal').value);
 
-                // ૧. મેઈન નોડમાં તરત અપડેટ
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ovt: ov, uvt: uv, vcal: vcal, ccal: ccal })
-                });
+            // ૧. મેઈન નોડમાં તરત અપડેટ
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ovt: ov, uvt: uv, vcal: vcal, ccal: ccal })
+            });
 
-                // ૨. ESP32 Flash Calibration સેવિંગ માટે કમાન્ડ
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ov: ov, uv: uv, vcal: vcal, ccal: ccal, has_update: true })
-                });
+            // ૨. ESP32 Flash Calibration સેવિંગ માટે કમાન્ડ
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ov: ov, uv: uv, vcal: vcal, ccal: ccal, has_update: true })
+            });
 
-                alert("✅ System Calibration Saved Permanently!");
-            }
+            alert("✅ System Calibration Saved Permanently!");
+        }
 
-            async function saveRelayNameCloud() {
-                if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
-                const rName = document.getElementById('relayNameInput').value.trim();
-                if (!rName) { alert("કૃપા કરીને નામ દાખલ કરો!"); return; }
+        async function saveRelayNameCloud() {
+            if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
+            const rName = document.getElementById('relayNameInput').value.trim();
+            if (!rName) { alert("કૃપા કરીને નામ દાખલ કરો!"); return; }
 
-                // ૧. મેઈન નોડ પર લાઈવ અપડેટ
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ r_name: rName })
-                });
+            // ૧. મેઈન નોડ પર લાઈવ અપડેટ
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ r_name: rName })
+            });
 
-                // ૨. ESP32 Preferences માટે કમાન્ડ
-                await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ r_name: rName, has_update: true })
-                });
+            // ૨. ESP32 Preferences માટે કમાન્ડ
+            await fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ r_name: rName, has_update: true })
+            });
 
-                alert("✅ Relay Name Saved! Updating ESP32...");
-            }
+            alert("✅ Relay Name Saved! Updating ESP32...");
+        }
 
-            function saveWifiCloud(event) {
-                event.preventDefault();
-                if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
-                const ssid = document.getElementById('wifi_ssid_input').value;
-                const pass = document.getElementById('wifi_pass_input').value;
+        function saveWifiCloud(event) {
+            event.preventDefault();
+            if (!activeSerialKey) { alert("કૃપા કરીને પહેલા Serial Number દાખલ કરો!"); return; }
+            const ssid = document.getElementById('wifi_ssid_input').value;
+            const pass = document.getElementById('wifi_pass_input').value;
 
-                fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ new_ssid: ssid, new_pass: pass, has_update: true })
-                }).then(() => alert("WiFi Credentials Sent to Cloud! Device will restart."));
-            }
+            fetch(`${FIREBASE_BASE_URL}/devices/${activeSerialKey}/cloud_settings.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ new_ssid: ssid, new_pass: pass, has_update: true })
+            }).then(() => alert("WiFi Credentials Sent to Cloud! Device will restart."));
+        }
     </script>
 
     <div id="warranty-overlay">
@@ -845,6 +847,19 @@
         let lastAlertState = null;
         let currentPassword = null; 
         let warrantyData = {};
+
+           function stopDataDownload() {
+            if (refreshIntervalId) {
+                clearInterval(refreshIntervalId);
+                refreshIntervalId = null;
+            }
+        }
+        function resumeDataDownload() {
+            if (!refreshIntervalId && activeSerialKey && !document.hidden) {
+                updateStatus();
+                refreshIntervalId = setInterval(updateStatus, 3000);
+            }
+        }
 
           // ૧. તમારો Firebase Realtime Database URL અહીં નાખો (છેલ્લે / ન મૂકવો)
         const FIREBASE_BASE_URL = "https://aquaweb-smart-water-level-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -1205,6 +1220,12 @@
                 document.getElementById('current').textContent = data.current.toFixed(2) + ' A';
                 document.getElementById('energy').textContent = data.energy.toFixed(3) + ' kWh';
                 document.getElementById('cost').textContent = data.cost.toFixed(2) + ' Rs.';
+                if(data.temperature !== undefined) {
+                    document.getElementById('webTemp').textContent = data.temperature.toFixed(1) + ' °C';
+                }
+                if(data.humidity !== undefined) {
+                    document.getElementById('webHumidity').textContent = data.humidity.toFixed(1) + ' %';
+                }
                 document.getElementById('upperSensor').innerHTML = `<span class="indicator ${data.upperSensorState ? 'high' : 'low'}"></span> ${data.upperSensorState ? 'HIGH' : 'LOW'}`;
                 document.getElementById('lowerSensor').innerHTML = `<span class="indicator ${data.lowerSensorState ? 'high' : 'low'}"></span> ${data.lowerSensorState ? 'HIGH' : 'LOW'}`;
                 
