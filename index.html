@@ -1450,14 +1450,13 @@
                 document.getElementById('ipAddress').textContent = data.ipAddress;
                 document.body.style.backgroundImage = `linear-gradient(to top, var(--primary-blue) ${data.tankLevel}%, var(--light-blue) ${data.tankLevel}%)`;
                 checkProtectionAlerts(data);  
-                // ૧૫ સેકન્ડ ટાઈમઆઉટ આધારિત ૧૦૦% સાચું Online/Offline ચેકિંગ
+                // ૧૫ સેકન્ડ ટાઈમઆઉટ આધારિત ૧૦૦% સાચું Online/Offline ચેકિંગ  
+                // ૧૫ સેકન્ડ ટાઈમઆઉટ વધારીને ૬૦ સેકન્ડ (૬૦૦૦૦ ms) કર્યો છે જેથી ઘડિયાળ આગળ-પાછળ હોય કે થોડો વિલંબ થાય તો પણ ખોટું Offline ન બતાવે
                 let isDevOnline = false;
                 if (data.last_seen && typeof data.last_seen === 'number') {
                     if (data.last_seen > 1000000000000) {
-                        // Firebase Server Timestamp: જો ૧૫ સેકન્ડની અંદર ડેટા આવ્યો હોય તો જ ONLINE
-                        isDevOnline = (Math.abs(Date.now() - data.last_seen) < 15000);
+                        isDevOnline = (Math.abs(Date.now() - data.last_seen) < 60000);
                     } else {
-                        // જૂનો millis() ફોલબેક
                         isDevOnline = (data.ipAddress && data.ipAddress !== "Disconnected" && data.ipAddress !== "0.0.0.0");
                     }
                 } else {
